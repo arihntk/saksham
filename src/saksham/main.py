@@ -1,0 +1,272 @@
+"""FastAPI backend for Saksham."""
+
+from __future__ import annotations
+
+import base64
+import logging
+import shutil
+import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+
+from saksham.agents.doubt_agent import solve_doubt
+from saksham.audio.asr import transcribe_audio_bytes
+from saksham.audio.tts import text_to_speech_bytes
+from saksham.config import settings
+from saksham.models.llm_client import llm_client
+from saksham.pipelines.study_material import convert_pdf_to_hybrid_html
+from saksham.pipelines.video_pipeline import process_video_lecture
+from saksham.rag.document_ingest import ingest_pdf_document, ingest_text_documents
+from saksham.rag.qdrant_store import get_store
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan manager."""
+    logger.info("Starting Saksham backend...")
+    settings.ensure_dirs()
+    yield
+    logger.info("Shutting down Saksham backend...")
+    await llm_client.close()
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    lifespan=lifespan,
+)
+
+# CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins.split(","),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/")
+async def root() -> dict[str, str]:
+    return {"message": "Saksham API is running", "version": settings.app_version}
+
+
+@app.get("/health")
+async def health() -> dict[str, Any]:
+    local_status = await llm_client.local_status()
+    return {
+        "status": "ok",
+        "local_litert": local_status,
+        "supported_languages": settings.supported_languages,
+    }
+
+
+@app.get("/languages")
+async def languages() -> dict[str, str]:
+    return settings.supported_languages
+
+
+@app.post("/doubt/text")
+async def doubt_text(
+    question: str = Form(...),
+    language: str = Form("hi"),
+    agentic: bool = Form(False),
+    prefer_local: bool = Form(False),
+) -> dict[str, Any]:
+    """Answer a text-based doubt."""
+    if language not in settings.supported_languages:
+        raise HTTPException(status_code=400, detail="Unsupported language")
+
+    result = await solve_doubt(
+        question=question,
+        language=language,
+        agentic=agentic,
+        prefer_local=prefer_local,
+    )
+    return result
+
+
+@app.post("/doubt/voice")
+async def doubt_voice(
+    audio: UploadFile = File(...),
+    language: str = Form("hi"),
+    agentic: bool = Form(False),
+    prefer_local: bool = Form(False),
+) -> JSONResponse:
+    """Answer a voice-based doubt and return voice output."""
+    if language not in settings.supported_languages:
+        raise HTTPException(status_code=400, detail="Unsupported language")
+
+    audio_bytes = await audio.read()
+    transcription = transcribe_audio_bytes(audio_bytes, suffix=Path(audio.filename).suffix)
+    question = transcription["text"]
+
+    result = await solve_doubt(
+        question=question,
+        language=language,
+        agentic=agentic,
+        prefer_local=prefer_local,
+    )
+
+    # Generate TTS for the answer
+    tts_bytes = await text_to_speech_bytes(result["answer"], language)
+
+    return JSONResponse(
+        content={
+            "question": question,
+            "answer": result["answer"],
+            "language": language,
+            "provider": result.get("provider"),
+            "sources": result.get("sources", []),
+            "audio_base64": base64.b64encode(tts_bytes).decode("utf-8"),
+        }
+    )
+
+
+@app.post("/video/youtube")
+async def video_youtube(
+    url: str = Form(...),
+    language: str = Form("hi"),
+    prefer_local: bool = Form(False),
+) -> dict[str, Any]:
+    """Dub a YouTube video into a regional language."""
+    if language not in settings.supported_languages:
+        raise HTTPException(status_code=400, detail="Unsupported language")
+
+    result = await process_video_lecture(
+        source=url,
+        language=language,
+        language_name=settings.supported_languages[language],
+        is_youtube=True,
+        prefer_local=prefer_local,
+    )
+    return result
+
+
+@app.post("/video/upload")
+async def video_upload(
+    video: UploadFile = File(...),
+    language: str = Form("hi"),
+    prefer_local: bool = Form(False),
+) -> dict[str, Any]:
+    """Dub an uploaded video into a regional language."""
+    if language not in settings.supported_languages:
+        raise HTTPException(status_code=400, detail="Unsupported language")
+
+    upload_path = settings.uploads_dir / f"{uuid.uuid4().hex}_{video.filename}"
+    with open(upload_path, "wb") as f:
+        shutil.copyfileobj(video.file, f)
+
+    result = await process_video_lecture(
+        source=upload_path,
+        language=language,
+        language_name=settings.supported_languages[language],
+        is_youtube=False,
+        prefer_local=prefer_local,
+    )
+    return result
+
+
+@app.get("/video/download/{job_id}")
+async def video_download(job_id: str) -> FileResponse:
+    """Download a generated dubbed video."""
+    for outputs_dir in settings.outputs_dir.glob(f"video_job_{job_id}"):
+        video_file = outputs_dir / f"dubbed_*.mp4"
+        for file in outputs_dir.glob("dubbed_*.mp4"):
+            return FileResponse(file, media_type="video/mp4", filename=file.name)
+
+    raise HTTPException(status_code=404, detail="Video not found")
+
+
+@app.post("/study/convert")
+async def study_convert(
+    pdf: UploadFile = File(...),
+    language: str = Form("hi"),
+    max_pages: int = Form(2),
+    prefer_local: bool = Form(False),
+) -> HTMLResponse:
+    """Convert uploaded PDF to hybrid HTML."""
+    if language not in settings.supported_languages:
+        raise HTTPException(status_code=400, detail="Unsupported language")
+
+    upload_path = settings.uploads_dir / f"{uuid.uuid4().hex}_{pdf.filename}"
+    with open(upload_path, "wb") as f:
+        shutil.copyfileobj(pdf.file, f)
+
+    result = await convert_pdf_to_hybrid_html(
+        pdf_path=upload_path,
+        language=language,
+        max_pages=max_pages,
+        prefer_local=prefer_local,
+    )
+
+    return HTMLResponse(content=result["html"])
+
+
+@app.post("/knowledge/ingest/text")
+async def ingest_text(
+    texts: list[str] = Form(...),
+    source: str = Form("manual"),
+) -> dict[str, Any]:
+    """Ingest plain text documents into the knowledge base."""
+    store = get_store()
+    chunks = ingest_text_documents(
+        texts=texts,
+        metadata=[{"source": source} for _ in texts],
+    )
+    ids = store.ingest_documents(chunks)
+    return {"ingested_chunks": len(ids), "source": source}
+
+
+@app.post("/knowledge/ingest/pdf")
+async def ingest_pdf(
+    pdf: UploadFile = File(...),
+) -> dict[str, Any]:
+    """Ingest a PDF into the knowledge base."""
+    upload_path = settings.uploads_dir / f"{uuid.uuid4().hex}_{pdf.filename}"
+    with open(upload_path, "wb") as f:
+        shutil.copyfileobj(pdf.file, f)
+
+    store = get_store()
+    chunks = ingest_pdf_document(upload_path, source_name=pdf.filename)
+    ids = store.ingest_documents(chunks)
+    return {"ingested_chunks": len(ids), "source": pdf.filename}
+
+
+@app.post("/knowledge/search")
+async def search_knowledge(
+    query: str = Form(...),
+    top_k: int = Form(5),
+) -> dict[str, Any]:
+    """Search the knowledge base."""
+    store = get_store()
+    results = store.hybrid_search(query, top_k=top_k)
+    return {"query": query, "results": results}
+
+
+@app.post("/tts")
+async def tts_endpoint(
+    text: str = Form(...),
+    language: str = Form("hi"),
+) -> dict[str, Any]:
+    """Generate TTS audio and return base64."""
+    audio_bytes = await text_to_speech_bytes(text, language)
+    return {
+        "text": text,
+        "language": language,
+        "audio_base64": base64.b64encode(audio_bytes).decode("utf-8"),
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=8000)
