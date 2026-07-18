@@ -1,0 +1,77 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.uv/
+
+# Local model cache
+models/
+*.litertlm
+*.tflite
+*.task
+~/.cache/saksham/
+
+# Qdrant Edge data
+qdrant_edge_data/
+
+# Uploads and generated outputs
+data/uploads/
+data/outputs/
+*.mp3
+*.mp4
+*.wav
+*.webm
+*.mkv
+*.srt
+*.vtt
+
+# Frontend build
+frontend/dist/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+
+# Railway/Render
+.railway/
+.render/
+
+# Wrangler
+.wrangler/
+node_modules/

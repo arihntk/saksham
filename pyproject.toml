@@ -1,7 +1,67 @@
 [project]
 name = "saksham"
 version = "0.1.0"
-description = "Add your description here"
+description = "Saksham - enabling rural India's education stack with Gemma 4 voice-to-voice translation"
 readme = "README.md"
-requires-python = ">=3.14"
-dependencies = []
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "python-multipart>=0.0.17",
+    "python-dotenv>=1.0.1",
+    "httpx>=0.27.0",
+    "openai>=1.55.0",
+    "qdrant-edge-py>=0.1.0",
+    "sentence-transformers>=3.2.0",
+    "faster-whisper>=1.0.0",
+    "edge-tts>=6.1.0",
+    "yt-dlp>=2024.11.18",
+    "youtube-transcript-api>=0.6.3",
+    "PyMuPDF>=1.24.0",
+    "ffmpeg-python>=0.2.0",
+    "aiofiles>=24.1.0",
+    "pydantic-settings>=2.6.0",
+    "pyyaml>=6.0.2",
+    "pillow>=11.0.0",
+]
+
+[project.optional-dependencies]
+local = [
+    "litert-lm>=0.14.0",
+]
+
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+warn_return_any = true
+warn_unused_ignores = true
+
+[tool.uv]
+default-groups = ["dev"]
