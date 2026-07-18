@@ -3,106 +3,282 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Saksham — Rural Education with Gemma 4</title>
+    <title>Saksham — AI Education for Rural India</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>🎓 Saksham</h1>
-            <p>Enabling rural India's education stack with voice-to-voice translation</p>
-            <div class="badges">
-                <span class="badge">Powered by Gemma 4</span>
-                <span class="badge">LiteRT-LM</span>
-                <span class="badge">Qdrant Edge</span>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-container">
+                <div class="brand">
+                    <div class="brand-logo">
+                        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="2.5"/>
+                            <path d="M10 16C10 12.686 12.686 10 16 10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                            <path d="M16 22C19.314 22 22 19.314 22 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                            <circle cx="16" cy="16" r="3" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <h1>Saksham</h1>
+                        <span>AI Education Stack</span>
+                    </div>
+                </div>
+
+                <div class="header-controls">
+                    <div class="language-control">
+                        <label for="language">Learning in</label>
+                        <div class="select-wrapper">
+                            <select id="language">
+                                <option value="hi">हिन्दी (Hindi)</option>
+                                <option value="te">తెలుగు (Telugu)</option>
+                                <option value="bn">বাংলা (Bengali)</option>
+                            </select>
+                            <svg class="select-icon" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="status-badge" id="provider-status">
+                        <span class="status-dot"></span>
+                        <span class="status-text">Connecting...</span>
+                    </div>
+                </div>
             </div>
         </header>
 
-        <div class="language-selector">
-            <label for="language">Student Language:</label>
-            <select id="language">
-                <option value="hi">Hindi</option>
-                <option value="te">Telugu</option>
-                <option value="bn">Bengali</option>
-            </select>
-            <span id="provider-status"></span>
-        </div>
+        <!-- Hero -->
+        <section class="hero">
+            <div class="hero-content">
+                <h2>Learn in your language.<br>Keep the world's words.</h2>
+                <p>English educational content translated into Hindi, Telugu, and Bengali — while preserving technical terms in English so students build real fluency.</p>
+                <div class="tech-stack">
+                    <span class="tech-pill">Gemma 4</span>
+                    <span class="tech-pill">LiteRT-LM</span>
+                    <span class="tech-pill">Qdrant Edge</span>
+                    <span class="tech-pill">Hybrid Search</span>
+                </div>
+            </div>
+        </section>
 
-        <nav class="tabs">
-            <button class="tab-btn active" data-tab="video">Video Lectures</button>
-            <button class="tab-btn" data-tab="doubt">Doubt Solver</button>
-            <button class="tab-btn" data-tab="study">Study Material</button>
+        <!-- Navigation Tabs -->
+        <nav class="tab-nav" aria-label="Features">
+            <div class="tab-container">
+                <button class="tab-button active" data-tab="video" aria-selected="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="14" rx="2"/>
+                        <path d="M10 17v4m0 0H6m4 0h4m0-4v4m0 0h4M8 10l4-2v6l-4-2z"/>
+                    </svg>
+                    <span>Video Lectures</span>
+                </button>
+                <button class="tab-button" data-tab="doubt" aria-selected="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+                        <path d="M12 17h.01"/>
+                    </svg>
+                    <span>Doubt Solver</span>
+                </button>
+                <button class="tab-button" data-tab="study" aria-selected="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+                    </svg>
+                    <span>Study Material</span>
+                </button>
+            </div>
         </nav>
 
-        <main>
+        <!-- Main Content -->
+        <main class="main-content">
             <!-- Video Lectures Tab -->
-            <section id="video-tab" class="tab-content active">
-                <h2>Video Lectures</h2>
-                <p>Convert English video lectures into the student's language. Technical terms stay in English.</p>
-                
-                <div class="input-group">
-                    <label>YouTube URL</label>
-                    <input type="text" id="youtube-url" placeholder="https://youtube.com/watch?v=...">
-                    <button id="btn-dub-youtube">Dub YouTube Video</button>
-                </div>
-                
-                <div class="input-group">
-                    <label>Or upload a video</label>
-                    <input type="file" id="video-file" accept="video/*">
-                    <button id="btn-dub-upload">Dub Uploaded Video</button>
+            <section id="video-tab" class="tab-panel active">
+                <div class="panel-header">
+                    <h3>Video Lectures</h3>
+                    <p>Convert English video lectures into Hindi, Telugu, or Bengali. Technical keywords stay in English with regional explanations.</p>
                 </div>
 
-                <div id="video-progress" class="progress"></div>
-                <div id="video-result" class="result"></div>
+                <div class="card">
+                    <div class="input-tabs">
+                        <button class="input-tab active" data-video-input="youtube">YouTube URL</button>
+                        <button class="input-tab" data-video-input="upload">Upload Video</button>
+                    </div>
+
+                    <div class="input-content" id="youtube-input">
+                        <div class="form-group">
+                            <label for="youtube-url">Paste YouTube URL</label>
+                            <div class="input-with-icon">
+                                <input type="url" id="youtube-url" placeholder="https://youtube.com/watch?v=...">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="input-content hidden" id="upload-input">
+                        <div class="form-group">
+                            <label>Upload Video File</label>
+                            <div class="file-dropzone" id="video-dropzone">
+                                <input type="file" id="video-file" accept="video/*" hidden>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                                    <path d="M17 8l-5-5-5 5"/>
+                                    <path d="M12 3v12"/>
+                                </svg>
+                                <p class="dropzone-text"><strong>Click to upload</strong> or drag and drop</p>
+                                <p class="dropzone-hint">MP4, WebM, MKV up to 500MB</p>
+                                <p class="file-name" id="video-file-name"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn-primary" id="btn-process-video">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                                <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>Dub Video</span>
+                        </button>
+                    </div>
+
+                    <div class="progress-container hidden" id="video-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="video-progress-fill"></div>
+                        </div>
+                        <p class="progress-text" id="video-progress-text">Preparing...</p>
+                    </div>
+
+                    <div class="result-container hidden" id="video-result"></div>
+                </div>
             </section>
 
             <!-- Doubt Solver Tab -->
-            <section id="doubt-tab" class="tab-content">
-                <h2>Doubt Solver</h2>
-                <p>Ask a question in Hindi, Telugu, or Bengali. Get a grounded voice answer.</p>
-                
-                <div class="input-group">
-                    <label>Type your doubt</label>
-                    <textarea id="doubt-text" rows="3" placeholder="Enter your doubt..."></textarea>
-                    <div class="checkbox-group">
-                        <label><input type="checkbox" id="agentic-mode"> Use agentic search</label>
-                        <label><input type="checkbox" id="prefer-local"> Prefer local LiteRT-LM</label>
+            <section id="doubt-tab" class="tab-panel">
+                <div class="panel-header">
+                    <h3>Doubt Solver</h3>
+                    <p>Ask questions in your language. Get grounded answers from uploaded study materials, explained simply.</p>
+                </div>
+
+                <div class="card">
+                    <div class="doubt-input">
+                        <div class="form-group">
+                            <label for="doubt-text">Your doubt</label>
+                            <textarea id="doubt-text" rows="4" placeholder="e.g. What is photosynthesis? Why do plants need sunlight?"></textarea>
+                        </div>
+
+                        <div class="doubt-options">
+                            <label class="toggle">
+                                <input type="checkbox" id="agentic-mode">
+                                <span class="toggle-slider"></span>
+                                <span class="toggle-label">Use agentic search</span>
+                            </label>
+                            <label class="toggle">
+                                <input type="checkbox" id="prefer-local">
+                                <span class="toggle-slider"></span>
+                                <span class="toggle-label">Use on-device LiteRT-LM</span>
+                            </label>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="btn btn-secondary" id="btn-record">
+                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+                                    <path d="M19 10v2a7 7 0 01-14 0v-2"/>
+                                    <path d="M12 19v4m0 0h-4m4 0h4"/>
+                                </svg>
+                                <span>Hold to Speak</span>
+                            </button>
+                            <button class="btn btn-primary" id="btn-ask-text">
+                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                                </svg>
+                                <span>Ask Saksham</span>
+                            </button>
+                        </div>
+
+                        <div class="recording-indicator hidden" id="recording-indicator">
+                            <div class="recording-pulse"></div>
+                            <span>Recording... Release to stop</span>
+                        </div>
                     </div>
-                    <button id="btn-ask-text">Ask</button>
+
+                    <div class="result-container hidden" id="doubt-result"></div>
                 </div>
 
-                <div class="input-group">
-                    <label>Or use voice</label>
-                    <button id="btn-record" class="record-btn">🎤 Hold to Record</button>
-                    <button id="btn-ask-voice" disabled>Ask with Voice</button>
+                <div class="card info-card">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 16v-4"/>
+                        <path d="M12 8h.01"/>
+                    </svg>
+                    <div>
+                        <strong>How it works</strong>
+                        <p>Saksham searches your uploaded study materials, finds the most relevant sections, and explains them in your language while keeping technical words in English.</p>
+                    </div>
                 </div>
-
-                <div id="doubt-result" class="result"></div>
             </section>
 
             <!-- Study Material Tab -->
-            <section id="study-tab" class="tab-content">
-                <h2>Study Material</h2>
-                <p>Upload a PDF (textbook, research paper) and get a hybrid reference: original + regional translation.</p>
-                
-                <div class="input-group">
-                    <label>Upload PDF</label>
-                    <input type="file" id="pdf-file" accept=".pdf">
-                    <label class="inline">Pages: <input type="number" id="max-pages" value="2" min="1" max="5"></label>
-                    <button id="btn-convert-pdf">Convert PDF</button>
+            <section id="study-tab" class="tab-panel">
+                <div class="panel-header">
+                    <h3>Study Material</h3>
+                    <p>Upload textbooks or research papers. Get side-by-side original + translated pages with technical terms preserved.</p>
                 </div>
 
-                <div class="input-group">
-                    <label>Knowledge Base</label>
-                    <input type="file" id="pdf-ingest" accept=".pdf">
-                    <button id="btn-ingest-pdf">Ingest PDF into Knowledge Base</button>
+                <div class="card">
+                    <div class="file-dropzone" id="pdf-dropzone">
+                        <input type="file" id="pdf-file" accept=".pdf" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                            <path d="M14 2v6h6"/>
+                            <path d="M16 13H8"/>
+                            <path d="M16 17H8"/>
+                            <path d="M10 9H8"/>
+                        </svg>
+                        <p class="dropzone-text"><strong>Click to upload PDF</strong> or drag and drop</p>
+                        <p class="dropzone-hint">Textbooks, papers, notes — first 1-2 pages for demo</p>
+                        <p class="file-name" id="pdf-file-name"></p>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="max-pages">Pages to convert</label>
+                            <input type="number" id="max-pages" value="2" min="1" max="5">
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn-primary" id="btn-convert-pdf">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                            <span>Convert PDF</span>
+                        </button>
+                    </div>
+
+                    <div class="result-container hidden" id="study-result"></div>
                 </div>
 
-                <div id="study-result" class="result"></div>
+                <div class="card info-card">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                    <div>
+                        <strong>Build your knowledge base</strong>
+                        <p>Upload study materials using the file dropzone above, then ask doubts in the Doubt Solver tab. Saksham answers only from your uploaded sources.</p>
+                    </div>
+                </div>
             </section>
         </main>
 
-        <footer>
+        <!-- Toast Container -->
+        <div class="toast-container" id="toast-container"></div>
+
+        <!-- Footer -->
+        <footer class="footer">
             <p>Built for the Gemma 4 Hackathon · Voice-to-Voice Translation Track</p>
         </footer>
     </div>
