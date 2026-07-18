@@ -14,7 +14,6 @@
         <header class="header">
             <div class="header-inner">
                 <div class="brand">
-                    <div class="brand-mark">S</div>
                     <div class="brand-name">Saksham</div>
                 </div>
                 <div class="header-right">
@@ -33,11 +32,6 @@
                 </div>
             </div>
         </header>
-
-        <section class="intro">
-            <h1>Learn English subjects in your language.</h1>
-            <p>Saksham converts English video lectures, textbooks, and doubts into Hindi, Telugu, and Bengali while keeping technical terms in English.</p>
-        </section>
 
         <nav class="tabs">
             <button class="tab active" data-tab="video">
@@ -100,39 +94,19 @@
             <!-- Doubt -->
             <section id="doubt-tab" class="panel">
                 <div class="panel-head">
-                    <h2>Ask doubts in your language</h2>
-                    <p>Type or speak. Saksham answers from your uploaded study materials.</p>
+                    <h2>Ask your doubt</h2>
+                    <p>Hold the mic, speak in your language, release to get the answer.</p>
                 </div>
 
-                <div class="card">
-                    <label for="doubt-text">Your question</label>
-                    <textarea id="doubt-text" rows="3" placeholder="What is photosynthesis?"></textarea>
-
-                    <div class="options">
-                        <label class="switch">
-                            <input type="checkbox" id="agentic-mode">
-                            <span class="track"></span>
-                            <span>Agentic search</span>
-                        </label>
-                        <label class="switch">
-                            <input type="checkbox" id="prefer-local">
-                            <span class="track"></span>
-                            <span>On-device LiteRT-LM</span>
-                        </label>
-                    </div>
-
-                    <div class="btn-row">
-                        <button class="btn ghost recording-btn" id="btn-record">
+                <div class="card mic-card">
+                    <div class="mic-wrap">
+                        <button class="mic" id="btn-record" aria-label="Hold to speak">
+                            <span class="mic-ripple"></span>
+                            <span class="mic-ripple"></span>
+                            <span class="mic-ripple"></span>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-                            <span class="btn-label">Hold to Speak</span>
                         </button>
-                        <button class="btn primary" id="btn-ask-text">
-                            <span class="btn-label">Ask</span>
-                        </button>
-                    </div>
-
-                    <div class="recording hidden" id="recording-indicator">
-                        <span class="rec-dot"></span> Recording. Release to stop.
+                        <p class="mic-hint">Hold to speak</p>
                     </div>
 
                     <div class="result hidden" id="doubt-result"></div>

@@ -131,41 +131,37 @@ async function processVideo() {
 }
 
 function setupDoubt() {
-    document.getElementById('btn-ask-text').addEventListener('click', () => askDoubt());
-    const rec = document.getElementById('btn-record');
-    rec.addEventListener('mousedown', startRec);
-    rec.addEventListener('mouseup', stopRec);
-    rec.addEventListener('mouseleave', stopRec);
-    rec.addEventListener('touchstart', e => { e.preventDefault(); startRec(); });
-    rec.addEventListener('touchend', e => { e.preventDefault(); stopRec(); });
+    const mic = document.getElementById('btn-record');
+    const press = (e) => { if (e) e.preventDefault(); startRec(); };
+    const release = (e) => { if (e) e.preventDefault(); stopRec(); };
+    mic.addEventListener('mousedown', press);
+    mic.addEventListener('mouseup', release);
+    mic.addEventListener('mouseleave', () => { if (mic.classList.contains('is-recording')) release(); });
+    mic.addEventListener('touchstart', press, { passive: false });
+    mic.addEventListener('touchend', release, { passive: false });
 }
 
 async function askDoubt(blob) {
-    const btn = document.getElementById('btn-ask-text');
-    const text = document.getElementById('doubt-text').value.trim();
+    const mic = document.getElementById('btn-record');
+    const hint = document.querySelector('.mic-hint');
     const lang = document.getElementById('language').value;
-    const agentic = document.getElementById('agentic-mode').checked;
-    const local = document.getElementById('prefer-local').checked;
 
-    if (!blob && !text) return toast('Enter or speak your question', 'warning');
+    if (!blob) return toast('No audio captured', 'warning');
 
-    loading(btn, true);
+    mic.disabled = true;
+    hint.textContent = 'Thinking...';
     hide('doubt-result');
 
     try {
         const form = new FormData();
+        form.append('audio', blob, 'question.webm');
         form.append('language', lang);
-        form.append('agentic', agentic);
-        form.append('prefer_local', local);
-        let endpoint = '/doubt/text';
-        if (blob) { form.append('audio', blob, 'question.webm'); endpoint = '/doubt/voice'; }
-        else form.append('question', text);
 
-        const res = await fetch(`${API_BASE}${endpoint}`, { method: 'POST', body: form });
+        const res = await fetch(`${API_BASE}/doubt/voice`, { method: 'POST', body: form });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'No answer');
 
-        const audio = data.audio_base64 ? `<audio controls src="data:audio/mp3;base64,${data.audio_base64}"></audio>` : '';
+        const audio = data.audio_base64 ? `<audio controls autoplay src="data:audio/mp3;base64,${data.audio_base64}"></audio>` : '';
         const sources = data.sources?.length ? `<div class="sources"><h4>Sources</h4>${data.sources.map(s => `<div class="source-item">${esc(s.text?.slice(0, 160))}...</div>`).join('')}</div>` : '';
         show('doubt-result', `
             <div class="result-head ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg><h3>Answer ready</h3></div>
@@ -179,15 +175,17 @@ async function askDoubt(blob) {
         errResult('doubt-result', e.message);
         toast(e.message, 'error');
     } finally {
-        loading(btn, false);
+        mic.disabled = false;
+        hint.textContent = 'Hold to speak';
     }
 }
 
 let mediaRecorder, audioChunks = [];
 
-async function startRec(e) {
-    if (e) e.preventDefault();
+async function startRec() {
     audioChunks = [];
+    const mic = document.getElementById('btn-record');
+    const hint = document.querySelector('.mic-hint');
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         mediaRecorder = new MediaRecorder(stream);
@@ -198,18 +196,17 @@ async function startRec(e) {
             askDoubt(blob);
         };
         mediaRecorder.start();
-        document.getElementById('btn-record').classList.add('is-recording');
-        document.getElementById('recording-indicator').classList.remove('hidden');
+        mic.classList.add('is-recording');
+        hint.textContent = 'Listening. Release to send.';
     } catch {
         toast('Microphone access denied', 'error');
     }
 }
 
-function stopRec(e) {
-    if (e) e.preventDefault();
+function stopRec() {
+    const mic = document.getElementById('btn-record');
     if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-    document.getElementById('btn-record').classList.remove('is-recording');
-    document.getElementById('recording-indicator').classList.add('hidden');
+    mic.classList.remove('is-recording');
 }
 
 function setupStudy() {
