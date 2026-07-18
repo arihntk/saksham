@@ -1,6 +1,8 @@
-const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://localhost:8000'
-    : 'https://saksham-backend.up.railway.app'; // update after Railway deploy
+const API_BASE = window.API_BASE || (
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? 'http://localhost:8000'
+        : 'https://saksham-api.example.com'
+);
 
 const languageSelect = document.getElementById('language');
 const providerStatus = document.getElementById('provider-status');
