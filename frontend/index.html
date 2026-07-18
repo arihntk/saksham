@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saksham — Rural Education with Gemma 4</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Saksham</h1>
+            <p>Enabling rural India's education stack with voice-to-voice translation</p>
+            <div class="badges">
+                <span class="badge">Powered by Gemma 4</span>
+                <span class="badge">LiteRT-LM</span>
+                <span class="badge">Qdrant Edge</span>
+            </div>
+        </header>
+
+        <div class="language-selector">
+            <label for="language">Student Language:</label>
+            <select id="language">
+                <option value="hi">Hindi</option>
+                <option value="te">Telugu</option>
+                <option value="bn">Bengali</option>
+            </select>
+            <span id="provider-status"></span>
+        </div>
+
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="video">Video Lectures</button>
+            <button class="tab-btn" data-tab="doubt">Doubt Solver</button>
+            <button class="tab-btn" data-tab="study">Study Material</button>
+        </nav>
+
+        <main>
+            <!-- Video Lectures Tab -->
+            <section id="video-tab" class="tab-content active">
+                <h2>Video Lectures</h2>
+                <p>Convert English video lectures into the student's language. Technical terms stay in English.</p>
+                
+                <div class="input-group">
+                    <label>YouTube URL</label>
+                    <input type="text" id="youtube-url" placeholder="https://youtube.com/watch?v=...">
+                    <button id="btn-dub-youtube">Dub YouTube Video</button>
+                </div>
+                
+                <div class="input-group">
+                    <label>Or upload a video</label>
+                    <input type="file" id="video-file" accept="video/*">
+                    <button id="btn-dub-upload">Dub Uploaded Video</button>
+                </div>
+
+                <div id="video-progress" class="progress"></div>
+                <div id="video-result" class="result"></div>
+            </section>
+
+            <!-- Doubt Solver Tab -->
+            <section id="doubt-tab" class="tab-content">
+                <h2>Doubt Solver</h2>
+                <p>Ask a question in Hindi, Telugu, or Bengali. Get a grounded voice answer.</p>
+                
+                <div class="input-group">
+                    <label>Type your doubt</label>
+                    <textarea id="doubt-text" rows="3" placeholder="Enter your doubt..."></textarea>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" id="agentic-mode"> Use agentic search</label>
+                        <label><input type="checkbox" id="prefer-local"> Prefer local LiteRT-LM</label>
+                    </div>
+                    <button id="btn-ask-text">Ask</button>
+                </div>
+
+                <div class="input-group">
+                    <label>Or use voice</label>
+                    <button id="btn-record" class="record-btn">🎤 Hold to Record</button>
+                    <button id="btn-ask-voice" disabled>Ask with Voice</button>
+                </div>
+
+                <div id="doubt-result" class="result"></div>
+            </section>
+
+            <!-- Study Material Tab -->
+            <section id="study-tab" class="tab-content">
+                <h2>Study Material</h2>
+                <p>Upload a PDF (textbook, research paper) and get a hybrid reference: original + regional translation.</p>
+                
+                <div class="input-group">
+                    <label>Upload PDF</label>
+                    <input type="file" id="pdf-file" accept=".pdf">
+                    <label class="inline">Pages: <input type="number" id="max-pages" value="2" min="1" max="5"></label>
+                    <button id="btn-convert-pdf">Convert PDF</button>
+                </div>
+
+                <div class="input-group">
+                    <label>Knowledge Base</label>
+                    <input type="file" id="pdf-ingest" accept=".pdf">
+                    <button id="btn-ingest-pdf">Ingest PDF into Knowledge Base</button>
+                </div>
+
+                <div id="study-result" class="result"></div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Built for the Gemma 4 Hackathon · Voice-to-Voice Translation Track</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
