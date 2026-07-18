@@ -1,5 +1,5 @@
 const API_BASE = window.API_BASE || (
-    location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+    !location.hostname || location.hostname === 'localhost' || location.hostname === '127.0.0.1'
         ? 'http://localhost:8000'
         : 'https://saksham-api.example.com'
 );
@@ -23,7 +23,7 @@ async function checkHealth() {
         setStatus(data.local_litert?.available ? 'local' : 'cloud');
     } catch {
         setStatus('offline');
-        toast('Cannot reach backend. Check API_BASE in config.js', 'error');
+        toast(`Backend not reachable at ${API_BASE}. Start it with: uvicorn saksham.main:app --port 8000`, 'error');
     }
 }
 
