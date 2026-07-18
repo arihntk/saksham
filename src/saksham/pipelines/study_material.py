@@ -1,0 +1,137 @@
+"""Study material converter: PDF → hybrid original+translation HTML."""
+
+from __future__ import annotations
+
+import base64
+import io
+import logging
+from pathlib import Path
+from typing import Any
+
+import fitz
+
+from saksham.config import settings
+from saksham.models.llm_client import llm_client
+
+logger = logging.getLogger(__name__)
+
+LANGUAGE_NAMES = {
+    "hi": "Hindi",
+    "te": "Telugu",
+    "bn": "Bengali",
+    "en": "English",
+}
+
+
+def _load_prompt() -> str:
+    return (settings.prompts_dir / "study_material.txt").read_text(encoding="utf-8")
+
+
+async def translate_section(
+    text: str,
+    language_name: str,
+    input_format: str = "English textbook section",
+    output_format: str = "Hybrid translation in {language_name} with English technical terms preserved",
+    prefer_local: bool = False,
+) -> str:
+    """Translate a single section using Gemma 4."""
+    prompt = _load_prompt()
+    prompt = prompt.replace("{{language_name}}", language_name)
+    prompt = prompt.replace("{{input_format}}", input_format)
+    prompt = prompt.replace("{{output_format}}", output_format.format(language_name=language_name))
+    prompt = prompt.replace("{{text}}", text)
+
+    messages = [
+        {"role": "system", "content": prompt},
+        {"role": "user", "content": text},
+    ]
+
+    response = await llm_client.generate(
+        messages,
+        temperature=0.3,
+        max_tokens=2048,
+        prefer_local=prefer_local,
+    )
+    return response.text
+
+
+async def convert_pdf_to_hybrid_html(
+    pdf_path: str | Path,
+    language: str,
+    max_pages: int = 2,
+    prefer_local: bool = False,
+) -> dict[str, Any]:
+    """Convert first N pages of a PDF to hybrid HTML."""
+    pdf_path = Path(pdf_path)
+    language_name = LANGUAGE_NAMES.get(language, language)
+
+    doc = fitz.open(str(pdf_path))
+    pages = min(len(doc), max_pages)
+
+    html_parts = [
+        "<!DOCTYPE html>",
+        "<html><head>",
+        f"<title>Saksham Study Material - {language_name}</title>",
+        "<style>",
+        "body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; }",
+        ".page { border: 1px solid #ddd; margin-bottom: 30px; padding: 20px; border-radius: 8px; }",
+        ".section { margin-bottom: 24px; }",
+        ".original { background: #f8f9fa; padding: 12px; border-left: 4px solid #007bff; margin-bottom: 8px; }",
+        ".translation { background: #fff3cd; padding: 12px; border-left: 4px solid #ffc107; }",
+        ".heading { font-weight: bold; font-size: 1.1em; margin-bottom: 6px; color: #333; }",
+        ".page-image { max-width: 100%; height: auto; margin: 16px 0; border: 1px solid #eee; }",
+        ".meta { color: #666; font-size: 0.9em; margin-bottom: 12px; }",
+        "</style></head><body>",
+        f"<h1>Saksham Study Material ({language_name})</h1>",
+    ]
+
+    for page_num in range(pages):
+        page = doc[page_num]
+        html_parts.append(f'<div class="page"><div class="meta">Page {page_num + 1}</div>')
+
+        # Render page as image
+        pix = page.get_pixmap(dpi=150)
+        img_bytes = pix.tobytes("png")
+        img_b64 = base64.b64encode(img_bytes).decode("utf-8")
+        html_parts.append(
+            f'<img class="page-image" src="data:image/png;base64,{img_b64}" alt="Page {page_num + 1}">'
+        )
+
+        # Extract blocks and translate
+        blocks = page.get_text("blocks")
+        for block in blocks:
+            x0, y0, x1, y1, text, block_no, block_type = block
+            text = text.strip()
+            if not text or len(text) < 3:
+                continue
+
+            is_heading = block_type == 0 and (len(text) < 120 and text.isupper())
+            translation = await translate_section(
+                text,
+                language_name,
+                input_format="English textbook section",
+                output_format="Hybrid translation in {language_name}",
+                prefer_local=prefer_local,
+            )
+
+            heading_class = "heading" if is_heading else ""
+            html_parts.append('<div class="section">')
+            html_parts.append(
+                f'<div class="original {heading_class}">{text}</div>'
+            )
+            html_parts.append(
+                f'<div class="translation {heading_class}">{translation}</div>'
+            )
+            html_parts.append("</div>")
+
+        html_parts.append("</div>")
+
+    html_parts.append("</body></html>")
+    doc.close()
+
+    html_content = "\n".join(html_parts)
+    return {
+        "language": language,
+        "pages_processed": pages,
+        "html": html_content,
+    }
