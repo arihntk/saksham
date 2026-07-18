@@ -31,18 +31,18 @@ venv.bak/
 .uv/
 
 # Local model cache
-models/
+/models/
 *.litertlm
 *.tflite
 *.task
 ~/.cache/saksham/
 
 # Qdrant Edge data
-qdrant_edge_data/
+/qdrant_edge_data/
 
 # Uploads and generated outputs
-data/uploads/
-data/outputs/
+/data/uploads/
+/data/outputs/
 *.mp3
 *.mp4
 *.wav
