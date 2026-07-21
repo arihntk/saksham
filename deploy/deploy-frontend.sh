@@ -1,15 +1,17 @@
 #!/bin/bash
 set -e
 
-# Deploy Saksham frontend to Cloudflare Pages
-# Prerequisites: wrangler CLI logged in, frontend/config.js updated
+# Deploy Saksham frontend (Vite + React) to Cloudflare Pages
+# Prerequisites: wrangler CLI logged in, VITE_API_BASE set to your API URL
 
 echo "=== Deploying Saksham frontend to Cloudflare Pages ==="
 
-# Check if config.js is updated
-if grep -q "saksham-api.example.com" frontend/config.js; then
-    echo "⚠️  WARNING: frontend/config.js still uses the placeholder API URL"
-    echo "Please update it to your Azure VPS domain before deploying."
+# Warn if the API base still points at the placeholder domain
+if [ -z "${VITE_API_BASE:-}" ]; then
+    echo "⚠️  VITE_API_BASE is not set. The build will fall back to the"
+    echo "   placeholder production URL in src/api/client.ts."
+    echo "   Set it before building, e.g.:"
+    echo "     export VITE_API_BASE=https://saksham-api.yourdomain.com"
     read -p "Continue anyway? (y/N) " -n 1 -r
     echo
     if [[ ! $REPLY =~ ^[Yy]$ ]]; then
@@ -23,9 +25,16 @@ if ! command -v wrangler &> /dev/null; then
     npm install -g wrangler
 fi
 
-# Deploy
+# Build the React app
+echo "Building frontend..."
+cd frontend
+npm ci
+npm run build
+cd ..
+
+# Deploy the build output
 echo "Deploying to Cloudflare Pages..."
-wrangler pages deploy frontend --project-name=saksham-frontend
+wrangler pages deploy frontend/dist --project-name=saksham-frontend
 
 echo ""
 echo "=== Frontend deployed ==="

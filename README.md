@@ -15,7 +15,7 @@ Saksham helps rural students understand English educational content by translati
 | Component | Technology |
 |---|---|---|
 | Backend | Python 3.11, FastAPI, uv |
-| Frontend | HTML, CSS, JS (Cloudflare Pages) |
+| Frontend | React + TypeScript + Vite (Cloudflare Pages) |
 | Core LLM | Gemma 4 (NVIDIA + Google AI Studio + local LiteRT-LM) |
 | On-device LLM | LiteRT-LM with Gemma 4 E2B/E4B |
 | Embeddings | `google/embeddinggemma-300m` |
@@ -52,11 +52,17 @@ uvicorn saksham.main:app --reload --host 0.0.0.0 --port 8000
 
 ### 4. Run frontend locally
 
-Open `frontend/index.html` in a browser, or serve it:
+The frontend is a Vite + React app with hot module reload:
 
 ```bash
-python -m http.server 3000 --directory frontend
+cd frontend
+npm install
+npm run dev
 ```
+
+Vite serves the app at `http://localhost:5173` and reloads on save. It talks to
+the backend at `http://localhost:8000` by default; override with `VITE_API_BASE`
+(see `frontend/.env.example`).
 
 ### 5. On-device inference (optional, for local demo)
 
@@ -105,7 +111,7 @@ cd /opt/saksham
 sudo bash deploy/setup-azure-vps.sh
 ```
 
-Then configure `/opt/saksham/.env`, update `frontend/config.js`, and deploy with `wrangler pages deploy frontend`.
+Then configure `/opt/saksham/.env`, set `VITE_API_BASE`, and deploy with `cd frontend && npm ci && npm run build && wrangler pages deploy dist`.
 
 ## Troubleshooting
 

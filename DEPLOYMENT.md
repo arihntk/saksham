@@ -209,19 +209,23 @@ You should see:
 
 On your local machine:
 
-### 1. Update the frontend API URL
+### 1. Set the frontend API URL
 
-Edit `frontend/config.js`:
+The frontend is a Vite + React app. Configure the backend URL with the
+`VITE_API_BASE` environment variable at build time:
 
-```javascript
-window.API_BASE = "https://api.yourdomain.com";
+```bash
+export VITE_API_BASE="https://api.yourdomain.com"
 ```
 
 Use the IP address if you don't have a domain:
 
-```javascript
-window.API_BASE = "http://<Azure-VM-Public-IP>";
+```bash
+export VITE_API_BASE="http://<Azure-VM-Public-IP>"
 ```
+
+You can also copy `frontend/.env.example` to `frontend/.env` and set
+`VITE_API_BASE` there.
 
 ### 2. Install wrangler and login
 
@@ -230,11 +234,22 @@ npm install -g wrangler
 wrangler login
 ```
 
-### 3. Deploy
+### 3. Build and deploy
 
 ```bash
-wrangler pages deploy frontend --project-name=saksham-frontend
+cd frontend
+npm ci
+npm run build          # outputs to frontend/dist
+cd ..
+wrangler pages deploy frontend/dist --project-name=saksham-frontend
 ```
+
+Or simply run `./deploy/deploy-frontend.sh`, which builds and deploys.
+
+If you connect Cloudflare Pages to Git instead of deploying manually, set the
+build command to `npm run build`, the build output directory to `dist`, the
+root directory to `frontend`, and add `VITE_API_BASE` as an environment
+variable in the Pages project settings.
 
 Cloudflare will output the deployed URL, e.g.:
 
@@ -301,8 +316,9 @@ sudo systemctl restart saksham
 
 ```bash
 # On your local machine
-# Update frontend/config.js if needed
-wrangler pages deploy frontend --project-name=saksham-frontend
+export VITE_API_BASE="https://api.yourdomain.com"   # if it changed
+cd frontend && npm ci && npm run build && cd ..
+wrangler pages deploy frontend/dist --project-name=saksham-frontend
 ```
 
 ---
@@ -370,5 +386,5 @@ Also accept the license at https://huggingface.co/litert-community/embeddinggemm
 | `deploy/saksham.service` | systemd unit for the backend |
 | `deploy/Caddyfile` | HTTPS reverse proxy + CORS headers |
 | `deploy/deploy-frontend.sh` | Helper to deploy to Cloudflare Pages |
-| `frontend/config.js` | Frontend API URL |
+| `frontend/.env.example` | Frontend API URL (`VITE_API_BASE`) |
 | `.env.example` | Required environment variables |
