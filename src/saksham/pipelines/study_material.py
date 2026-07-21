@@ -13,7 +13,7 @@ import fitz
 
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
-from saksham.utils.text import clean_reasoning_tokens
+from saksham.utils.text import clean_reasoning_tokens, markdown_to_html
 
 logger = logging.getLogger(__name__)
 
@@ -139,7 +139,7 @@ async def convert_pdf_to_hybrid_html(
                 f'<div class="original{heading_class}">{html.escape(text)}</div>'
             )
             html_parts.append(
-                f'<div class="translation{heading_class}">{html.escape(translation)}</div>'
+                f'<div class="translation{heading_class}">{markdown_to_html(translation)}</div>'
             )
             html_parts.append("</div>")
 
