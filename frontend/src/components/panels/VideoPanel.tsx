@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSystem } from "../../context/SystemContext";
 import { useToast } from "../../context/ToastContext";
+import { useI18n } from "../../i18n/I18nContext";
 import { useVideoJob } from "../../hooks/useVideoJob";
 import { videoDownloadUrl, videoStreamUrl } from "../../api/client";
 import { cleanReasoningText, clip } from "../../lib/text";
@@ -20,7 +21,8 @@ const YT_PATTERN = /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i;
 export default function VideoPanel() {
   const { backendOnline, language, refreshSystem } = useSystem();
   const toast = useToast();
-  const { phase, percent, label, result, error, start } = useVideoJob();
+  const { t } = useI18n();
+  const { phase, percent, stageKey, result, error, start } = useVideoJob();
 
   const [sourceKind, setSourceKind] = useState<Source>("youtube");
   const [url, setUrl] = useState("");
@@ -33,24 +35,24 @@ export default function VideoPanel() {
     if (phase === "running") notified.current = false;
     if (phase === "done" && !notified.current) {
       notified.current = true;
-      toast("Video ready", "success");
+      toast(t("video.ready"), "success");
     }
     if (phase === "error" && !notified.current) {
       notified.current = true;
       toast(error, "error");
     }
-  }, [phase, error, toast]);
+  }, [phase, error, toast, t]);
 
   const handleSubmit = () => {
     if (!backendOnline) {
-      toast("Backend is offline. Start the API first.", "error");
+      toast(t("video.backendOffline"), "error");
       return;
     }
     if (sourceKind === "youtube") {
-      if (!url.trim()) return toast("Enter a YouTube URL.", "warning");
-      if (!YT_PATTERN.test(url.trim())) return toast("URL must be a YouTube link.", "warning");
+      if (!url.trim()) return toast(t("video.enterUrl"), "warning");
+      if (!YT_PATTERN.test(url.trim())) return toast(t("video.mustBeYouTube"), "warning");
     } else if (!file) {
-      return toast("Choose a video file to upload.", "warning");
+      return toast(t("video.chooseFile"), "warning");
     }
     void start({ kind: sourceKind, url: url.trim(), file, language });
   };
@@ -61,30 +63,30 @@ export default function VideoPanel() {
   return (
     <>
       <header className={panels.header}>
-        <h1 className={panels.title}>Video dubbing</h1>
+        <h1 className={panels.title}>{t("video.title")}</h1>
       </header>
 
       {!backendOnline && (
-        <Gate kind="error" actions={[{ label: "Retry connection", onClick: () => void refreshSystem() }]}>
-          API is offline. Start the backend, then retry.
+        <Gate kind="error" actions={[{ label: t("common.retry"), onClick: () => void refreshSystem() }]}>
+          {t("gate.offline.video")}
         </Gate>
       )}
 
       <Card>
         <Segmented<Source>
-          ariaLabel="Video source"
+          ariaLabel={t("video.source")}
           value={sourceKind}
           onChange={setSourceKind}
           options={[
-            { value: "youtube", label: "YouTube" },
-            { value: "upload", label: "Upload" },
+            { value: "youtube", label: t("video.youtube") },
+            { value: "upload", label: t("video.upload") },
           ]}
         />
 
         {sourceKind === "youtube" ? (
           <div className={panels.field}>
             <label className={panels.label} htmlFor="youtube-url">
-              YouTube URL
+              {t("video.urlLabel")}
             </label>
             <input
               id="youtube-url"
@@ -97,51 +99,51 @@ export default function VideoPanel() {
           </div>
         ) : (
           <div className={panels.field}>
-            <span className={panels.label}>Video file</span>
+            <span className={panels.label}>{t("video.fileLabel")}</span>
             <Dropzone
               accept="video/*"
               file={file}
               onFile={setFile}
-              title="Drop video or click to browse"
-              meta="MP4, WebM, MKV"
+              title={t("video.dropVideo")}
+              meta={t("video.videoFormats")}
             />
           </div>
         )}
 
         <Button onClick={handleSubmit} loading={running} disabled={!backendOnline}>
-          Start dubbing
+          {t("video.start")}
         </Button>
 
-        {running && <ProgressBar percent={percent} label={label} />}
+        {running && <ProgressBar percent={percent} label={t(`video.stage.${stageKey}`)} />}
 
         {phase === "done" && result && (
-          <ResultCard status="ok" heading="Done">
+          <ResultCard status="ok" heading={t("video.done")}>
             <video controls preload="metadata" playsInline src={videoStreamUrl(result.job_id)}>
-              Your browser does not support video playback.
+              {t("video.noVideoSupport")}
             </video>
             {original && (
               <p>
-                <strong>Original</strong>
+                <strong>{t("video.original")}</strong>
                 <br />
                 {original}
               </p>
             )}
             {translated && (
               <details className={panels.details}>
-                <summary>Show entire translation</summary>
+                <summary>{t("video.showTranslation")}</summary>
                 <p className={panels.snippet}>{translated}</p>
               </details>
             )}
             <div className={panels.actions}>
               <a className={panels.downloadBtn} href={videoDownloadUrl(result.job_id)} download>
-                Download dubbed video
+                {t("video.downloadVideo")}
               </a>
             </div>
           </ResultCard>
         )}
 
         {phase === "error" && (
-          <ResultCard status="error" heading="Error">
+          <ResultCard status="error" heading={t("common.error")}>
             <p>{error}</p>
           </ResultCard>
         )}

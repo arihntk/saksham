@@ -92,6 +92,10 @@
   margin-top: var(--space-2);
 }
 
+.details .sources {
+  margin-top: var(--space-2);
+}
+
 .sources {
   display: flex;
   flex-direction: column;

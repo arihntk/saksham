@@ -1,16 +1,18 @@
 import { useTheme } from "../../hooks/useTheme";
+import { useI18n } from "../../i18n/I18nContext";
 import styles from "./ThemeToggle.module.css";
 
 export default function ThemeToggle() {
   const { theme, toggle } = useTheme();
+  const { t } = useI18n();
   const isDark = theme === "dark";
   return (
     <button
       type="button"
       className={styles.toggle}
       onClick={toggle}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      title={isDark ? "Light mode" : "Dark mode"}
+      aria-label={isDark ? t("theme.toLight") : t("theme.toDark")}
+      title={isDark ? t("theme.lightTitle") : t("theme.darkTitle")}
     >
       {isDark ? (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

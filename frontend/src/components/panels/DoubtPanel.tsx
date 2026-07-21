@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSystem } from "../../context/SystemContext";
 import { useToast } from "../../context/ToastContext";
+import { useI18n } from "../../i18n/I18nContext";
 import { useRecorder } from "../../hooks/useRecorder";
 import { askDoubtText, askDoubtVoice } from "../../api/client";
 import { clip, renderMarkdown } from "../../lib/text";
@@ -19,13 +20,14 @@ type Mode = "voice" | "text";
 export default function DoubtPanel() {
   const { backendOnline, kbReady, language, refreshSystem, refreshKnowledge } = useSystem();
   const toast = useToast();
+  const { t } = useI18n();
 
   const [mode, setMode] = useState<Mode>("voice");
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<DoubtResponse | null>(null);
   const [error, setError] = useState("");
-  const [micHint, setMicHint] = useState("Hold to speak");
+  const [micHint, setMicHint] = useState(t("doubt.hold"));
 
   const ready = backendOnline && kbReady;
 
@@ -37,11 +39,11 @@ export default function DoubtPanel() {
 
   const requireReady = (): boolean => {
     if (!backendOnline) {
-      toast("Backend is offline.", "error");
+      toast(t("doubt.backendOffline"), "error");
       return false;
     }
     if (!kbReady) {
-      toast("Upload and index a reference PDF first.", "warning");
+      toast(t("doubt.uploadFirst"), "warning");
       return false;
     }
     return true;
@@ -50,23 +52,23 @@ export default function DoubtPanel() {
   const submitVoice = async (blob: Blob) => {
     if (!requireReady()) return;
     if (!blob || blob.size < 200) {
-      toast("Recording too short. Hold the mic and speak.", "warning");
+      toast(t("doubt.recordShort"), "warning");
       return;
     }
     setBusy(true);
-    setMicHint("Processing");
+    setMicHint(t("doubt.processing"));
     setAnswer(null);
     setError("");
     try {
       const data = await askDoubtVoice(blob, language);
       setAnswer(data);
-      toast("Answer ready", "success");
+      toast(t("doubt.answerReady"), "success");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Request failed");
-      toast(err instanceof Error ? err.message : "Request failed", "error");
+      setError(err instanceof Error ? err.message : t("doubt.requestFailed"));
+      toast(err instanceof Error ? err.message : t("doubt.requestFailed"), "error");
     } finally {
       setBusy(false);
-      setMicHint("Hold to speak");
+      setMicHint(t("doubt.hold"));
     }
   };
 
@@ -78,17 +80,17 @@ export default function DoubtPanel() {
   const submitText = async () => {
     if (!requireReady()) return;
     const trimmed = question.trim();
-    if (!trimmed) return toast("Enter a question.", "warning");
+    if (!trimmed) return toast(t("doubt.enterQuestion"), "warning");
     setBusy(true);
     setAnswer(null);
     setError("");
     try {
       const data = await askDoubtText(trimmed, language);
       setAnswer(data);
-      toast("Answer ready", "success");
+      toast(t("doubt.answerReady"), "success");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Request failed");
-      toast(err instanceof Error ? err.message : "Request failed", "error");
+      setError(err instanceof Error ? err.message : t("doubt.requestFailed"));
+      toast(err instanceof Error ? err.message : t("doubt.requestFailed"), "error");
     } finally {
       setBusy(false);
     }
@@ -97,7 +99,7 @@ export default function DoubtPanel() {
   const startRec = () => {
     if (!ready || busy) return;
     if (!requireReady()) return;
-    setMicHint("Listening. Release to send.");
+    setMicHint(t("doubt.listening"));
     void recorder.start();
   };
 
@@ -108,18 +110,18 @@ export default function DoubtPanel() {
   return (
     <>
       <header className={panels.header}>
-        <h1 className={panels.title}>Doubt solver</h1>
+        <h1 className={panels.title}>{t("doubt.title")}</h1>
       </header>
 
       {!backendOnline && (
-        <Gate kind="error" actions={[{ label: "Retry connection", onClick: () => void refreshSystem() }]}>
-          API is offline. Start the backend to use doubts.
+        <Gate kind="error" actions={[{ label: t("common.retry"), onClick: () => void refreshSystem() }]}>
+          {t("gate.offline.doubt")}
         </Gate>
       )}
 
       {backendOnline && !kbReady && (
-        <Gate actions={[{ label: "Refresh status", onClick: () => void refreshKnowledge() }]}>
-          Reference documents are required before asking doubts. Upload and index a PDF below.
+        <Gate actions={[{ label: t("gate.refreshStatus"), onClick: () => void refreshKnowledge() }]}>
+          {t("gate.kbRequired")}
         </Gate>
       )}
 
@@ -127,12 +129,12 @@ export default function DoubtPanel() {
 
       <Card>
         <Segmented<Mode>
-          ariaLabel="Input mode"
+          ariaLabel={t("doubt.mode")}
           value={mode}
           onChange={setMode}
           options={[
-            { value: "voice", label: "Voice" },
-            { value: "text", label: "Text" },
+            { value: "voice", label: t("doubt.voice") },
+            { value: "text", label: t("doubt.text") },
           ]}
         />
 
@@ -141,7 +143,7 @@ export default function DoubtPanel() {
             <button
               type="button"
               className={`${styles.mic} ${recorder.recording ? styles.recording : ""}`}
-              aria-label="Hold to speak"
+              aria-label={t("doubt.hold")}
               disabled={!ready || busy}
               onMouseDown={startRec}
               onMouseUp={stopRec}
@@ -167,13 +169,13 @@ export default function DoubtPanel() {
         ) : (
           <div className={panels.field}>
             <label className={panels.label} htmlFor="doubt-question">
-              Question
+              {t("doubt.questionLabel")}
             </label>
             <textarea
               id="doubt-question"
               className={panels.textarea}
               rows={4}
-              placeholder="Type your question"
+              placeholder={t("doubt.questionPlaceholder")}
               value={question}
               disabled={!ready}
               onChange={(event) => setQuestion(event.target.value)}
@@ -182,22 +184,22 @@ export default function DoubtPanel() {
               }}
             />
             <Button onClick={() => void submitText()} loading={busy} disabled={!ready}>
-              Ask
+              {t("doubt.ask")}
             </Button>
           </div>
         )}
 
         {answer && (
-          <ResultCard status="ok" heading="Answer">
+          <ResultCard status="ok" heading={t("doubt.answer")}>
             {(answer.question || question) && (
               <p>
-                <strong>Question</strong>
+                <strong>{t("doubt.question")}</strong>
                 <br />
                 {answer.question || question}
               </p>
             )}
             <p>
-              <strong>Answer</strong>
+              <strong>{t("doubt.answer")}</strong>
             </p>
             <div
               className={panels.snippet}
@@ -207,20 +209,24 @@ export default function DoubtPanel() {
               <audio controls autoPlay src={`data:audio/mp3;base64,${answer.audio_base64}`} />
             )}
             {answer.sources && answer.sources.length > 0 && (
-              <div className={panels.sources}>
-                <span className={panels.sourcesTitle}>Sources</span>
-                {answer.sources.map((source, index) => (
-                  <div key={index} className={panels.sourceItem}>
-                    {clip(source.text ?? String(source), 160)}
-                  </div>
-                ))}
-              </div>
+              <details className={panels.details}>
+                <summary>
+                  {t("doubt.sources")} ({answer.sources.length})
+                </summary>
+                <div className={panels.sources}>
+                  {answer.sources.map((source, index) => (
+                    <div key={index} className={panels.sourceItem}>
+                      {clip(source.text ?? String(source), 160)}
+                    </div>
+                  ))}
+                </div>
+              </details>
             )}
           </ResultCard>
         )}
 
         {error && !answer && (
-          <ResultCard status="error" heading="Error">
+          <ResultCard status="error" heading={t("common.error")}>
             <p>{error}</p>
           </ResultCard>
         )}

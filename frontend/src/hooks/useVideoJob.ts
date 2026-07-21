@@ -4,19 +4,14 @@ import type { Language, VideoResponse } from "../lib/types";
 
 type Phase = "idle" | "running" | "done" | "error";
 
-interface StageInfo {
-  label: string;
-  percent: number;
-}
-
-const STAGES: Record<string, StageInfo> = {
-  preparing: { label: "Preparing video", percent: 10 },
-  downloading: { label: "Downloading video", percent: 15 },
-  extracting_audio: { label: "Extracting audio", percent: 25 },
-  transcribing: { label: "Transcribing speech", percent: 40 },
-  translating: { label: "Translating segments", percent: 60 },
-  generating_speech: { label: "Generating dubbed audio", percent: 80 },
-  merging_video: { label: "Merging final video", percent: 92 },
+const STAGE_PERCENT: Record<string, number> = {
+  preparing: 10,
+  downloading: 15,
+  extracting_audio: 25,
+  transcribing: 40,
+  translating: 60,
+  generating_speech: 80,
+  merging_video: 92,
 };
 
 function newJobId(): string {
@@ -33,7 +28,7 @@ export interface VideoJobInput {
 export function useVideoJob() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [percent, setPercent] = useState(0);
-  const [label, setLabel] = useState("");
+  const [stageKey, setStageKey] = useState("starting");
   const [result, setResult] = useState<VideoResponse | null>(null);
   const [error, setError] = useState("");
   const timer = useRef<number | null>(null);
@@ -50,7 +45,7 @@ export function useVideoJob() {
       const jobId = newJobId();
       setPhase("running");
       setPercent(5);
-      setLabel("Starting");
+      setStageKey("starting");
       setResult(null);
       setError("");
 
@@ -58,10 +53,10 @@ export function useVideoJob() {
       timer.current = window.setInterval(async () => {
         try {
           const progress = await getVideoProgress(jobId, AbortSignal.timeout(3000));
-          const stage = STAGES[progress.stage];
-          if (stage) {
-            setLabel(stage.label);
-            setPercent(stage.percent);
+          const pct = STAGE_PERCENT[progress.stage];
+          if (pct !== undefined) {
+            setStageKey(progress.stage);
+            setPercent(pct);
           }
         } catch {
           /* progress polling is best-effort */
@@ -74,7 +69,7 @@ export function useVideoJob() {
             ? await dubYouTube(input.url ?? "", input.language, jobId)
             : await dubUpload(input.file as File, input.language, jobId);
         setPercent(100);
-        setLabel("Done");
+        setStageKey("done");
         setResult(data);
         setPhase("done");
       } catch (err) {
@@ -87,5 +82,5 @@ export function useVideoJob() {
     [stopPolling],
   );
 
-  return { phase, percent, label, result, error, start };
+  return { phase, percent, stageKey, result, error, start };
 }

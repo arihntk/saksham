@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSystem } from "../../context/SystemContext";
 import { useToast } from "../../context/ToastContext";
+import { useI18n } from "../../i18n/I18nContext";
 import { convertStudyPdf } from "../../api/client";
 import Card from "../ui/Card";
 import Button from "../ui/Button";
@@ -12,6 +13,7 @@ import panels from "./panels.module.css";
 export default function StudyPanel() {
   const { backendOnline, language, refreshSystem } = useSystem();
   const toast = useToast();
+  const { t } = useI18n();
 
   const [file, setFile] = useState<File | null>(null);
   const [pages, setPages] = useState(2);
@@ -26,11 +28,11 @@ export default function StudyPanel() {
   }, [htmlUrl]);
 
   const handleConvert = async () => {
-    if (!backendOnline) return toast("Backend is offline. Start the API first.", "error");
-    if (!file) return toast("Select a PDF.", "warning");
-    if (!file.name.toLowerCase().endsWith(".pdf")) return toast("File must be a PDF.", "warning");
+    if (!backendOnline) return toast(t("study.backendOffline"), "error");
+    if (!file) return toast(t("study.selectPdf"), "warning");
+    if (!file.name.toLowerCase().endsWith(".pdf")) return toast(t("study.mustBePdf"), "warning");
     if (!Number.isFinite(pages) || pages < 1 || pages > 5) {
-      return toast("Pages must be between 1 and 5.", "warning");
+      return toast(t("study.pagesRange"), "warning");
     }
 
     setBusy(true);
@@ -41,10 +43,10 @@ export default function StudyPanel() {
       const html = await convertStudyPdf(file, language, pages);
       const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
       setHtmlUrl(url);
-      toast("PDF converted", "success");
+      toast(t("study.convertedToast"), "success");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Conversion failed");
-      toast(err instanceof Error ? err.message : "Conversion failed", "error");
+      setError(err instanceof Error ? err.message : t("study.conversionFailed"));
+      toast(err instanceof Error ? err.message : t("study.conversionFailed"), "error");
     } finally {
       setBusy(false);
     }
@@ -53,31 +55,31 @@ export default function StudyPanel() {
   return (
     <>
       <header className={panels.header}>
-        <h1 className={panels.title}>Study material</h1>
+        <h1 className={panels.title}>{t("study.title")}</h1>
       </header>
 
       {!backendOnline && (
-        <Gate kind="error" actions={[{ label: "Retry connection", onClick: () => void refreshSystem() }]}>
-          API is offline. Start the backend, then retry.
+        <Gate kind="error" actions={[{ label: t("common.retry"), onClick: () => void refreshSystem() }]}>
+          {t("study.backendOffline")}
         </Gate>
       )}
 
       <Card>
         <div className={panels.field}>
-          <span className={panels.label}>PDF</span>
+          <span className={panels.label}>{t("study.pdf")}</span>
           <Dropzone
             accept=".pdf"
             file={file}
             onFile={setFile}
-            title="Drop PDF or click to browse"
-            meta=".pdf only"
+            title={t("study.dropPdf")}
+            meta={t("study.pdfOnly")}
             disabled={!backendOnline}
           />
         </div>
 
         <div className={`${panels.field} ${panels.narrow}`}>
           <label className={panels.label} htmlFor="max-pages">
-            Pages
+            {t("study.pages")}
           </label>
           <input
             id="max-pages"
@@ -91,22 +93,22 @@ export default function StudyPanel() {
         </div>
 
         <Button onClick={() => void handleConvert()} loading={busy} disabled={!backendOnline}>
-          Convert
+          {t("study.convert")}
         </Button>
 
         {htmlUrl && (
-          <ResultCard status="ok" heading="Converted">
-            <iframe src={htmlUrl} title="Study material" />
+          <ResultCard status="ok" heading={t("study.converted")}>
+            <iframe src={htmlUrl} title={t("study.title")} />
             <div className={panels.actions}>
               <a className={panels.downloadBtn} href={htmlUrl} download="saksham-material.html">
-                Download HTML
+                {t("study.downloadHtml")}
               </a>
             </div>
           </ResultCard>
         )}
 
         {error && !htmlUrl && (
-          <ResultCard status="error" heading="Error">
+          <ResultCard status="error" heading={t("common.error")}>
             <p>{error}</p>
           </ResultCard>
         )}

@@ -1,20 +1,22 @@
 import type { ReactNode } from "react";
 import type { TabKey } from "../../lib/types";
+import { useI18n } from "../../i18n/I18nContext";
 import LanguageSelect from "./LanguageSelect";
+import InterfaceLanguageSelect from "./InterfaceLanguageSelect";
 import ThemeToggle from "./ThemeToggle";
 import StatusPill from "./StatusPill";
 import styles from "./Sidebar.module.css";
 
 interface NavItem {
   key: TabKey;
-  label: string;
+  labelKey: string;
   icon: ReactNode;
 }
 
 const NAV: NavItem[] = [
   {
     key: "video",
-    label: "Video dubbing",
+    labelKey: "nav.video",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <rect x="2" y="4" width="20" height="16" rx="2" />
@@ -24,7 +26,7 @@ const NAV: NavItem[] = [
   },
   {
     key: "doubt",
-    label: "Doubt solver",
+    labelKey: "nav.doubt",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -35,7 +37,7 @@ const NAV: NavItem[] = [
   },
   {
     key: "study",
-    label: "Study material",
+    labelKey: "nav.study",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
@@ -51,6 +53,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ active, onSelect }: SidebarProps) {
+  const { t } = useI18n();
   return (
     <aside className={styles.sidebar}>
       <div className={styles.brand}>
@@ -68,13 +71,14 @@ export default function Sidebar({ active, onSelect }: SidebarProps) {
             onClick={() => onSelect(item.key)}
           >
             <span className={styles.icon}>{item.icon}</span>
-            <span className={styles.itemLabel}>{item.label}</span>
+            <span className={styles.itemLabel}>{t(item.labelKey)}</span>
           </button>
         ))}
       </nav>
 
       <div className={styles.footer}>
         <LanguageSelect />
+        <InterfaceLanguageSelect />
         <div className={styles.controls}>
           <StatusPill />
           <ThemeToggle />

@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useI18n } from "../../i18n/I18nContext";
 import styles from "./Button.module.css";
 
 type Variant = "primary" | "secondary" | "ghost";
@@ -17,6 +18,7 @@ export default function Button({
   className,
   ...rest
 }: ButtonProps) {
+  const { t } = useI18n();
   return (
     <button
       className={`${styles.btn} ${styles[variant]} ${className ?? ""}`}
@@ -24,7 +26,7 @@ export default function Button({
       {...rest}
     >
       {loading && <span className={styles.spinner} aria-hidden="true" />}
-      <span>{loading ? "Working" : children}</span>
+      <span>{loading ? t("common.working") : children}</span>
     </button>
   );
 }
