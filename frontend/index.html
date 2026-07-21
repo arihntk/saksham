@@ -1,203 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
-    <meta name="color-scheme" content="light dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
     <title>Saksham</title>
     <script>
-        (function () {
-            try {
-                var saved = localStorage.getItem('saksham-theme');
-                var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-                document.documentElement.setAttribute('data-theme', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
+      (function () {
+        try {
+          var saved = localStorage.getItem("saksham-theme");
+          var theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Telugu:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-    <div class="app">
-        <header class="header">
-            <div class="header-inner">
-                <div class="brand">Saksham</div>
-                <nav class="nav" role="tablist" aria-label="Features">
-                    <button class="nav-item active" data-tab="video" role="tab" aria-selected="true" type="button">Video</button>
-                    <button class="nav-item" data-tab="doubt" role="tab" aria-selected="false" type="button">Doubts</button>
-                    <button class="nav-item" data-tab="study" role="tab" aria-selected="false" type="button">Study</button>
-                </nav>
-                <div class="header-controls">
-                    <select id="language" aria-label="Language">
-                        <option value="hi">Hindi</option>
-                        <option value="te">Telugu</option>
-                        <option value="bn">Bengali</option>
-                        <option value="en">English</option>
-                    </select>
-                    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">
-                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                        </svg>
-                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="4"/>
-                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-                        </svg>
-                    </button>
-                    <div class="status" id="status">
-                        <span class="status-dot"></span>
-                        <span class="status-label">Connecting</span>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <main class="main">
-            <!-- Video -->
-            <section id="video-tab" class="panel active" role="tabpanel">
-                <header class="panel-header">
-                    <h1>Video dubbing</h1>
-                    <p class="panel-desc">Transcribe, translate, and dub a lecture into the selected language.</p>
-                </header>
-
-                <div id="video-gate" class="gate hidden" role="alert"></div>
-
-                <div class="card">
-                    <div class="seg" role="group" aria-label="Source">
-                        <button class="seg-btn active" data-video-input="youtube" type="button">YouTube</button>
-                        <button class="seg-btn" data-video-input="upload" type="button">Upload</button>
-                    </div>
-
-                    <div id="youtube-input" class="field">
-                        <label for="youtube-url">YouTube URL</label>
-                        <input type="url" id="youtube-url" placeholder="https://www.youtube.com/watch?v=...">
-                    </div>
-
-                    <div id="upload-input" class="field hidden">
-                        <label>Video file</label>
-                        <div class="dropzone" id="video-dropzone">
-                            <input type="file" id="video-file" accept="video/*" hidden>
-                            <p class="dz-title">Drop video or click to browse</p>
-                            <p class="dz-meta">MP4, WebM, MKV</p>
-                            <p class="dz-file" id="video-file-name"></p>
-                        </div>
-                    </div>
-
-                    <button class="btn primary" id="btn-process-video" type="button">
-                        <span class="btn-label">Start dubbing</span>
-                    </button>
-
-                    <div class="progress hidden" id="video-progress">
-                        <div class="progress-track"><div class="progress-fill" id="video-progress-fill"></div></div>
-                        <p id="video-progress-text">Starting</p>
-                    </div>
-
-                    <div class="result hidden" id="video-result"></div>
-                </div>
-            </section>
-
-            <!-- Doubts -->
-            <section id="doubt-tab" class="panel" role="tabpanel">
-                <header class="panel-header">
-                    <h1>Doubt solver</h1>
-                    <p class="panel-desc">Answers are grounded in your uploaded reference documents.</p>
-                </header>
-
-                <div id="doubt-gate" class="gate hidden" role="alert"></div>
-
-                <div class="card">
-                    <div class="section-label">Reference documents</div>
-                    <div class="kb-row">
-                        <div class="kb-status" id="kb-status">
-                            <span class="kb-dot"></span>
-                            <span id="kb-status-label">Checking knowledge base</span>
-                        </div>
-                        <div class="dropzone compact" id="kb-dropzone">
-                            <input type="file" id="kb-file" accept=".pdf" hidden>
-                            <p class="dz-title">Upload PDF</p>
-                            <p class="dz-file" id="kb-file-name"></p>
-                        </div>
-                        <button class="btn secondary" id="btn-ingest-kb" type="button">
-                            <span class="btn-label">Replace &amp; index PDF</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="card" id="doubt-workspace">
-                    <div class="seg" role="group" aria-label="Input mode">
-                        <button class="seg-btn active" data-doubt-mode="voice" type="button">Voice</button>
-                        <button class="seg-btn" data-doubt-mode="text" type="button">Text</button>
-                    </div>
-
-                    <div id="doubt-voice" class="doubt-mode">
-                        <div class="mic-area">
-                            <div class="mic-ring" aria-hidden="true"></div>
-                            <button class="mic" id="btn-record" type="button" aria-label="Hold to speak" disabled>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-                                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                                    <line x1="12" y1="19" x2="12" y2="23"/>
-                                    <line x1="8" y1="23" x2="16" y2="23"/>
-                                </svg>
-                            </button>
-                            <p class="mic-hint" id="mic-hint">Hold to speak</p>
-                        </div>
-                    </div>
-
-                    <div id="doubt-text" class="doubt-mode hidden">
-                        <label for="doubt-question">Question</label>
-                        <textarea id="doubt-question" rows="4" placeholder="Type your question" disabled></textarea>
-                        <button class="btn primary" id="btn-ask-text" type="button" disabled>
-                            <span class="btn-label">Ask</span>
-                        </button>
-                    </div>
-
-                    <div class="result hidden" id="doubt-result"></div>
-                </div>
-            </section>
-
-            <!-- Study -->
-            <section id="study-tab" class="panel" role="tabpanel">
-                <header class="panel-header">
-                    <h1>Study material</h1>
-                    <p class="panel-desc">Convert PDF pages into a bilingual original + translation document.</p>
-                </header>
-
-                <div id="study-gate" class="gate hidden" role="alert"></div>
-
-                <div class="card">
-                    <div class="field">
-                        <label>PDF</label>
-                        <div class="dropzone" id="pdf-dropzone">
-                            <input type="file" id="pdf-file" accept=".pdf" hidden>
-                            <p class="dz-title">Drop PDF or click to browse</p>
-                            <p class="dz-meta">.pdf only</p>
-                            <p class="dz-file" id="pdf-file-name"></p>
-                        </div>
-                    </div>
-
-                    <div class="field narrow">
-                        <label for="max-pages">Pages</label>
-                        <input type="number" id="max-pages" value="2" min="1" max="5">
-                    </div>
-
-                    <button class="btn primary" id="btn-convert-pdf" type="button">
-                        <span class="btn-label">Convert</span>
-                    </button>
-
-                    <div class="result hidden" id="study-result"></div>
-                </div>
-            </section>
-        </main>
-
-        <div class="toasts" id="toasts" aria-live="polite"></div>
-    </div>
-    <script src="config.js"></script>
-    <script src="app.js"></script>
-</body>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Telugu:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
