@@ -3,7 +3,7 @@ import { useSystem } from "../../context/SystemContext";
 import { useToast } from "../../context/ToastContext";
 import { useRecorder } from "../../hooks/useRecorder";
 import { askDoubtText, askDoubtVoice } from "../../api/client";
-import { cleanReasoningText, clip } from "../../lib/text";
+import { clip, renderMarkdown } from "../../lib/text";
 import type { DoubtResponse } from "../../lib/types";
 import Card from "../ui/Card";
 import Button from "../ui/Button";
@@ -198,9 +198,11 @@ export default function DoubtPanel() {
             )}
             <p>
               <strong>Answer</strong>
-              <br />
-              <span className={panels.snippet}>{cleanReasoningText(answer.answer)}</span>
             </p>
+            <div
+              className={panels.snippet}
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(answer.answer) }}
+            />
             {answer.audio_base64 && (
               <audio controls autoPlay src={`data:audio/mp3;base64,${answer.audio_base64}`} />
             )}
