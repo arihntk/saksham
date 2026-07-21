@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import logging
+import re
 import shutil
 import uuid
 from contextlib import asynccontextmanager
@@ -20,9 +21,10 @@ from saksham.audio.tts import text_to_speech_bytes
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
 from saksham.pipelines.study_material import convert_pdf_to_hybrid_html
-from saksham.pipelines.video_pipeline import process_video_lecture
+from saksham.pipelines.video_pipeline import job_progress, process_video_lecture
 from saksham.rag.document_ingest import ingest_pdf_document, ingest_text_documents
 from saksham.rag.qdrant_store import get_store
+from saksham.utils.text import clean_reasoning_tokens
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -117,12 +119,13 @@ async def doubt_voice(
     )
 
     # Generate TTS for the answer
-    tts_bytes = await text_to_speech_bytes(result["answer"], language)
+    answer = clean_reasoning_tokens(result["answer"])
+    tts_bytes = await text_to_speech_bytes(answer, language)
 
     return JSONResponse(
         content={
             "question": question,
-            "answer": result["answer"],
+            "answer": answer,
             "language": language,
             "provider": result.get("provider"),
             "sources": result.get("sources", []),
@@ -136,6 +139,7 @@ async def video_youtube(
     url: str = Form(...),
     language: str = Form("hi"),
     prefer_local: bool = Form(False),
+    job_id: str = Form(""),
 ) -> dict[str, Any]:
     """Dub a YouTube video into a regional language."""
     if language not in settings.supported_languages:
@@ -147,6 +151,7 @@ async def video_youtube(
         language_name=settings.supported_languages[language],
         is_youtube=True,
         prefer_local=prefer_local,
+        job_id=job_id or None,
     )
     return result
 
@@ -156,6 +161,7 @@ async def video_upload(
     video: UploadFile = File(...),
     language: str = Form("hi"),
     prefer_local: bool = Form(False),
+    job_id: str = Form(""),
 ) -> dict[str, Any]:
     """Dub an uploaded video into a regional language."""
     if language not in settings.supported_languages:
@@ -171,19 +177,45 @@ async def video_upload(
         language_name=settings.supported_languages[language],
         is_youtube=False,
         prefer_local=prefer_local,
+        job_id=job_id or None,
     )
     return result
+
+
+@app.get("/video/progress/{job_id}")
+async def video_progress(job_id: str) -> dict[str, str]:
+    """Poll current pipeline stage for a running job."""
+    stage = job_progress.get(job_id, "")
+    return {"job_id": job_id, "stage": stage}
+
+
+def _find_dubbed_video(job_id: str) -> Path:
+    """Resolve a generated video without allowing a path to escape outputs."""
+    if not re.fullmatch(r"[a-f0-9]{8}", job_id):
+        raise HTTPException(status_code=404, detail="Video not found")
+    job_dir = settings.outputs_dir / f"video_job_{job_id}"
+    for file in job_dir.glob("dubbed_*.mp4"):
+        return file
+    raise HTTPException(status_code=404, detail="Video not found")
+
+
+@app.get("/video/stream/{job_id}")
+async def video_stream(job_id: str) -> FileResponse:
+    """Stream a generated dubbed video for in-browser playback."""
+    video_path = _find_dubbed_video(job_id)
+    return FileResponse(
+        video_path,
+        media_type="video/mp4",
+        filename=video_path.name,
+        headers={"Content-Disposition": f'inline; filename="{video_path.name}"'},
+    )
 
 
 @app.get("/video/download/{job_id}")
 async def video_download(job_id: str) -> FileResponse:
     """Download a generated dubbed video."""
-    for outputs_dir in settings.outputs_dir.glob(f"video_job_{job_id}"):
-        video_file = outputs_dir / f"dubbed_*.mp4"
-        for file in outputs_dir.glob("dubbed_*.mp4"):
-            return FileResponse(file, media_type="video/mp4", filename=file.name)
-
-    raise HTTPException(status_code=404, detail="Video not found")
+    video_path = _find_dubbed_video(job_id)
+    return FileResponse(video_path, media_type="video/mp4", filename=video_path.name)
 
 
 @app.post("/study/convert")
@@ -211,6 +243,20 @@ async def study_convert(
     return HTMLResponse(content=result["html"])
 
 
+@app.get("/knowledge/status")
+async def knowledge_status() -> dict[str, Any]:
+    """Report whether the knowledge base has indexed documents."""
+    try:
+        store = get_store()
+        # Probe search: empty store returns no hits.
+        results = store.hybrid_search("overview", top_k=1)
+        ready = len(results) > 0
+        return {"ready": ready, "has_documents": ready}
+    except Exception as exc:
+        logger.warning("Knowledge status check failed: %s", exc)
+        return {"ready": False, "has_documents": False, "error": str(exc)}
+
+
 @app.post("/knowledge/ingest/text")
 async def ingest_text(
     texts: list[str] = Form(...),
@@ -229,16 +275,29 @@ async def ingest_text(
 @app.post("/knowledge/ingest/pdf")
 async def ingest_pdf(
     pdf: UploadFile = File(...),
+    replace_existing: bool = Form(True),
 ) -> dict[str, Any]:
-    """Ingest a PDF into the knowledge base."""
+    """Replace or append a PDF in the knowledge base."""
     upload_path = settings.uploads_dir / f"{uuid.uuid4().hex}_{pdf.filename}"
     with open(upload_path, "wb") as f:
         shutil.copyfileobj(pdf.file, f)
 
     store = get_store()
+    cleared_chunks = store.clear() if replace_existing else 0
     chunks = ingest_pdf_document(upload_path, source_name=pdf.filename)
     ids = store.ingest_documents(chunks)
-    return {"ingested_chunks": len(ids), "source": pdf.filename}
+    return {
+        "ingested_chunks": len(ids),
+        "cleared_chunks": cleared_chunks,
+        "source": pdf.filename,
+    }
+
+
+@app.post("/knowledge/clear")
+async def clear_knowledge() -> dict[str, Any]:
+    """Clear all indexed knowledge chunks."""
+    cleared_chunks = get_store().clear()
+    return {"cleared_chunks": cleared_chunks}
 
 
 @app.post("/knowledge/search")
