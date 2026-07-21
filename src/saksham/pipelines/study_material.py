@@ -12,6 +12,7 @@ import fitz
 
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
+from saksham.utils.text import clean_reasoning_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +53,7 @@ async def translate_section(
         max_tokens=2048,
         prefer_local=prefer_local,
     )
-    return response.text
+    return clean_reasoning_tokens(response.text)
 
 
 async def convert_pdf_to_hybrid_html(

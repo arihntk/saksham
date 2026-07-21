@@ -11,6 +11,7 @@ from typing import Any
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
 from saksham.rag.qdrant_store import get_store
+from saksham.utils.text import clean_reasoning_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +46,13 @@ class DoubtAgent:
 
         # Step 1: retrieve relevant context
         results = self.store.hybrid_search(question, top_k=settings.top_k)
-        context = [r["text"] for r in results]
+        context = [
+            (
+                f"{result.get('source', 'Uploaded document')}"
+                f" (page {result.get('page', '?')}): {result['text']}"
+            )
+            for result in results
+        ]
 
         # Step 2: build messages
         system_msg = self.system_prompt.replace("{{language_name}}", language_name)
@@ -78,7 +85,7 @@ class DoubtAgent:
         return {
             "question": question,
             "language": language,
-            "answer": response.text,
+            "answer": clean_reasoning_tokens(response.text),
             "provider": response.provider,
             "model": response.model,
             "sources": results,
@@ -154,7 +161,7 @@ class DoubtAgent:
             # Try to parse tool calls
             tool_calls = self._parse_tool_calls(response.text)
             if not tool_calls:
-                final_answer = response.text
+                final_answer = clean_reasoning_tokens(response.text)
                 break
 
             for call in tool_calls:
@@ -171,7 +178,7 @@ class DoubtAgent:
                         }
                     )
                 elif call["tool"] == "answer_from_context":
-                    final_answer = call["arguments"].get("answer", "")
+                    final_answer = clean_reasoning_tokens(call["arguments"].get("answer", ""))
                     break
 
             if final_answer:
@@ -185,7 +192,7 @@ class DoubtAgent:
         return {
             "question": question,
             "language": language,
-            "answer": final_answer,
+            "answer": clean_reasoning_tokens(final_answer),
             "sources": tool_results[: settings.top_k],
             "iterations": iteration + 1,
         }
