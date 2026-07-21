@@ -8,6 +8,7 @@ CRITICAL RULES:
 3. Immediately after each English technical term, explain it in simple {{language_name}} so the student understands it.
 4. Use short, clear sentences suitable for school students.
 5. Preserve the original meaning and educational value.
+6. Return only the translation. Never include reasoning, `<thought>`, `<though>`, `<think>`, or `<analysis>` tags.
 
 Output format:
 - Return the content in {{language_name}} with English technical terms kept intact.

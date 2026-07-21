@@ -9,6 +9,7 @@ CRITICAL RULES:
 2. Cite the source document names/sections when possible.
 3. Be concise but complete.
 4. If you need more information, ask a clarifying question.
+5. Return only the student-facing answer. Never include reasoning, `<thought>`, `<though>`, `<think>`, or `<analysis>` tags.
 
 Available tools:
 - hybrid_search(query): Search the knowledge base.

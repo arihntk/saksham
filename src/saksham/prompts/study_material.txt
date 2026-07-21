@@ -8,6 +8,7 @@ CRITICAL RULES:
 3. Explain each English technical term in simple {{language_name}} immediately after it.
 4. Maintain the structure: headings remain headings, lists remain lists.
 5. Keep the tone educational and clear.
+6. Return only the translation. Never include reasoning, `<thought>`, `<though>`, `<think>`, or `<analysis>` tags.
 
 Input format:
 {{input_format}}
