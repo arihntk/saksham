@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import html
 import io
 import logging
 from pathlib import Path
@@ -22,6 +23,10 @@ LANGUAGE_NAMES = {
     "bn": "Bengali",
     "en": "English",
 }
+
+# Blocks shorter than this (and not headings) are skipped to avoid
+# wasting LLM calls on page numbers, labels, and fragments.
+MIN_BLOCK_CHARS = 20
 
 
 def _load_prompt() -> str:
@@ -72,19 +77,23 @@ async def convert_pdf_to_hybrid_html(
     html_parts = [
         "<!DOCTYPE html>",
         "<html><head>",
-        f"<title>Saksham Study Material - {language_name}</title>",
+        f"<title>Saksham Study Material - {html.escape(language_name)}</title>",
         "<style>",
         "body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; }",
         ".page { border: 1px solid #ddd; margin-bottom: 30px; padding: 20px; border-radius: 8px; }",
         ".section { margin-bottom: 24px; }",
-        ".original { background: #f8f9fa; padding: 12px; border-left: 4px solid #007bff; margin-bottom: 8px; }",
-        ".translation { background: #fff3cd; padding: 12px; border-left: 4px solid #ffc107; }",
+        ".original { background: #f8f9fa; padding: 12px; border-left: 4px solid #007bff; margin-bottom: 8px; white-space: pre-wrap; }",
+        ".translation { background: #fff3cd; padding: 12px; border-left: 4px solid #ffc107; white-space: pre-wrap; }",
         ".heading { font-weight: bold; font-size: 1.1em; margin-bottom: 6px; color: #333; }",
         ".page-image { max-width: 100%; height: auto; margin: 16px 0; border: 1px solid #eee; }",
         ".meta { color: #666; font-size: 0.9em; margin-bottom: 12px; }",
+        ".error { color: #dc3545; font-style: italic; }",
         "</style></head><body>",
-        f"<h1>Saksham Study Material ({language_name})</h1>",
+        f"<h1>Saksham Study Material ({html.escape(language_name)})</h1>",
     ]
+
+    translated_count = 0
+    failed_count = 0
 
     for page_num in range(pages):
         page = doc[page_num]
@@ -103,25 +112,34 @@ async def convert_pdf_to_hybrid_html(
         for block in blocks:
             x0, y0, x1, y1, text, block_no, block_type = block
             text = text.strip()
-            if not text or len(text) < 3:
+            if not text or block_type != 0:
                 continue
 
-            is_heading = block_type == 0 and (len(text) < 120 and text.isupper())
-            translation = await translate_section(
-                text,
-                language_name,
-                input_format="English textbook section",
-                output_format="Hybrid translation in {language_name}",
-                prefer_local=prefer_local,
-            )
+            is_heading = len(text) < 120 and text.isupper()
+            if not is_heading and len(text) < MIN_BLOCK_CHARS:
+                continue
 
-            heading_class = "heading" if is_heading else ""
+            try:
+                translation = await translate_section(
+                    text,
+                    language_name,
+                    input_format="English textbook section",
+                    output_format="Hybrid translation in {language_name}",
+                    prefer_local=prefer_local,
+                )
+                translated_count += 1
+            except Exception as exc:
+                logger.error("Translation failed for page %d block %d: %s", page_num + 1, block_no, exc)
+                translation = f"[Translation unavailable: {exc}]"
+                failed_count += 1
+
+            heading_class = " heading" if is_heading else ""
             html_parts.append('<div class="section">')
             html_parts.append(
-                f'<div class="original {heading_class}">{text}</div>'
+                f'<div class="original{heading_class}">{html.escape(text)}</div>'
             )
             html_parts.append(
-                f'<div class="translation {heading_class}">{translation}</div>'
+                f'<div class="translation{heading_class}">{html.escape(translation)}</div>'
             )
             html_parts.append("</div>")
 
@@ -129,6 +147,13 @@ async def convert_pdf_to_hybrid_html(
 
     html_parts.append("</body></html>")
     doc.close()
+
+    logger.info(
+        "Study material: %d pages, %d sections translated, %d failed",
+        pages,
+        translated_count,
+        failed_count,
+    )
 
     html_content = "\n".join(html_parts)
     return {
