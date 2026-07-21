@@ -6,6 +6,7 @@ import type {
   KnowledgeStatus,
   Language,
   ProgressResponse,
+  StudyResponse,
   VideoResponse,
 } from "../lib/types";
 

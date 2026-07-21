@@ -23,6 +23,7 @@ export interface DoubtSource {
   text?: string;
   source?: string;
   page?: number | string;
+  score?: number;
   [key: string]: unknown;
 }
 
@@ -31,6 +32,7 @@ export interface DoubtResponse {
   answer?: string;
   language?: string;
   provider?: string;
+  model?: string;
   sources?: DoubtSource[];
   audio_base64?: string;
 }
@@ -40,14 +42,37 @@ export interface VideoResponse {
   original_text?: string;
   translated_text?: string;
   language?: string;
+  detected_language?: string;
+  language_probability?: number;
+  tts_voice?: string;
   video_path?: string;
   duration?: number;
   segment_count?: number;
 }
 
+export interface ProgressDetail {
+  detected_language?: string;
+  language_probability?: number;
+  segments?: number;
+  duration?: number;
+  target?: string;
+  voice?: string;
+  segment_count?: number;
+  [key: string]: unknown;
+}
+
 export interface ProgressResponse {
   job_id: string;
   stage: string;
+  detail?: ProgressDetail;
+}
+
+export interface StudyResponse {
+  html: string;
+  pages_processed: number;
+  translated_count: number;
+  failed_count: number;
+  language: string;
 }
 
 export type ConnectionMode = "local" | "cloud" | "offline";

@@ -1,10 +1,10 @@
 export type UILang = "en" | "hi" | "bn" | "ta";
 
-export const UI_LANGUAGES: { value: UILang; label: string }[] = [
-  { value: "en", label: "English" },
-  { value: "hi", label: "हिन्दी" },
-  { value: "bn", label: "বাংলা" },
-  { value: "ta", label: "தமிழ்" },
+export const UI_LANGUAGES: { value: UILang; label: string; short: string }[] = [
+  { value: "en", label: "English", short: "en" },
+  { value: "hi", label: "हिन्दी", short: "hi" },
+  { value: "bn", label: "বাংলা", short: "bn" },
+  { value: "ta", label: "தமிழ்", short: "ta" },
 ];
 
 export const INDIC_UI_LANGS: UILang[] = ["hi", "bn", "ta"];

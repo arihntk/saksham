@@ -58,6 +58,7 @@ export default function Sidebar({ active, onSelect }: SidebarProps) {
     <aside className={styles.sidebar}>
       <div className={styles.brand}>
         <span className={styles.name}>Saksham</span>
+        <InterfaceLanguageSelect />
       </div>
 
       <nav className={styles.nav} role="tablist" aria-label="Features">
@@ -78,7 +79,6 @@ export default function Sidebar({ active, onSelect }: SidebarProps) {
 
       <div className={styles.footer}>
         <LanguageSelect />
-        <InterfaceLanguageSelect />
         <div className={styles.controls}>
           <StatusPill />
           <ThemeToggle />
