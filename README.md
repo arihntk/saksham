@@ -65,7 +65,7 @@ python scripts/download_models.py --model gemma-4-e2b
 litert-lm serve \
   --from-huggingface-repo=litert-community/gemma-4-E2B-it-litert-lm \
   gemma-4-E2B-it.litertlm \
-  --host=localhost --port=8000
+  --host=localhost --port=8001
 ```
 
 The backend will automatically use the local LiteRT-LM server when healthy.
@@ -78,8 +78,11 @@ The backend will automatically use the local LiteRT-LM server when healthy.
 | `POST /doubt/voice` | Answer voice doubt with voice output |
 | `POST /video/youtube` | Dub YouTube video |
 | `POST /video/upload` | Dub uploaded video |
+| `GET /video/stream/{job_id}` | Stream a dubbed video for browser playback |
+| `GET /video/download/{job_id}` | Download a dubbed video |
 | `POST /study/convert` | Convert PDF to hybrid HTML |
-| `POST /knowledge/ingest/pdf` | Ingest PDF into RAG |
+| `POST /knowledge/ingest/pdf` | Replace existing knowledge base and ingest PDF |
+| `POST /knowledge/clear` | Clear all indexed knowledge chunks |
 | `POST /knowledge/ingest/text` | Ingest text into RAG |
 | `POST /knowledge/search` | Hybrid search |
 | `GET /health` | Health + local inference status |
