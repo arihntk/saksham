@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -13,6 +14,8 @@ import httpx
 from openai import AsyncOpenAI
 
 from saksham.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -31,10 +34,7 @@ class LLMProvider(ABC):
         self.last_error_time: float = 0.0
         # When a provider fails, skip it for this long before retrying it.
         self.cooldown_seconds: float = 15.0
-        # A hang/timeout usually means the upstream model is unreachable for
-        # this account/region. Back off much longer so a single hung provider
-        # does not stall every subsequent request in the same pipeline run.
-        self.timeout_cooldown_seconds: float = 1800.0
+        self.timeout_cooldown_seconds: float = 60.0
         self._consecutive_errors: int = 0
         self._last_error_was_timeout: bool = False
 
@@ -315,6 +315,7 @@ class RotatingLLMClient:
 
         for provider in ordered:
             if not provider.is_available():
+                logger.debug("Skipping %s (cooldown)", provider.name)
                 continue
             if provider is self.local_provider and not await self.local_provider.is_healthy():
                 last_error = RuntimeError(
@@ -323,6 +324,7 @@ class RotatingLLMClient:
                 continue
 
             try:
+                logger.debug("Trying provider %s", provider.name)
                 return await provider.generate(
                     messages,
                     model=model,
@@ -333,6 +335,7 @@ class RotatingLLMClient:
                 )
             except Exception as exc:
                 provider.mark_error()
+                logger.info("Provider %s failed: %s", provider.name, exc)
                 last_error = exc
 
         raise RuntimeError(f"All LLM providers failed. Last error: {last_error}")

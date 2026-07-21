@@ -462,7 +462,7 @@ async def process_video_lecture(
 
     # Step 3: transcribe
     _progress("transcribing")
-    transcription = transcribe_audio(audio_path)
+    transcription = await asyncio.to_thread(transcribe_audio, audio_path)
     original_text = transcription["text"]
     video_duration = await probe_duration(video_path)
 
