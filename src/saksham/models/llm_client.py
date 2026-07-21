@@ -29,7 +29,14 @@ class LLMProvider(ABC):
     def __init__(self, name: str) -> None:
         self.name = name
         self.last_error_time: float = 0.0
-        self.cooldown_seconds: float = 60.0
+        # When a provider fails, skip it for this long before retrying it.
+        self.cooldown_seconds: float = 15.0
+        # A hang/timeout usually means the upstream model is unreachable for
+        # this account/region. Back off much longer so a single hung provider
+        # does not stall every subsequent request in the same pipeline run.
+        self.timeout_cooldown_seconds: float = 1800.0
+        self._consecutive_errors: int = 0
+        self._last_error_was_timeout: bool = False
 
     @abstractmethod
     async def generate(
@@ -44,10 +51,26 @@ class LLMProvider(ABC):
         ...
 
     def is_available(self) -> bool:
-        return time.time() - self.last_error_time > self.cooldown_seconds
+        if self._consecutive_errors == 0:
+            return True
+        return time.time() - self.last_error_time > self._current_cooldown()
 
-    def mark_error(self) -> None:
+    def _current_cooldown(self) -> float:
+        return (
+            self.timeout_cooldown_seconds
+            if self._last_error_was_timeout
+            else self.cooldown_seconds
+        )
+
+    def mark_error(self, timeout: bool = False) -> None:
         self.last_error_time = time.time()
+        self._consecutive_errors += 1
+        self._last_error_was_timeout = timeout
+
+    def mark_success(self) -> None:
+        self._consecutive_errors = 0
+        self._last_error_was_timeout = False
+        self.last_error_time = 0.0
 
 
 class OpenAICompatibleProvider(LLMProvider):
@@ -59,13 +82,17 @@ class OpenAICompatibleProvider(LLMProvider):
         api_key: str,
         base_url: str,
         default_model: str,
-        timeout: float = 120.0,
+        timeout: float = 45.0,
     ) -> None:
         super().__init__(name)
         self.api_key = api_key
         self.base_url = base_url
         self.default_model = default_model
-        self.client = AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=timeout)
+        # max_retries=0 prevents the SDK from silently retrying hung providers;
+        # we do our own rotation/fallback instead.
+        self.client = AsyncOpenAI(
+            api_key=api_key, base_url=base_url, timeout=timeout, max_retries=0
+        )
 
     async def generate(
         self,
@@ -94,6 +121,7 @@ class OpenAICompatibleProvider(LLMProvider):
             text = message.content or ""
             if message.tool_calls:
                 text = self._format_tool_calls(message.tool_calls)
+            self.mark_success()
             return LLMResponse(
                 text=text,
                 provider=self.name,
@@ -101,7 +129,9 @@ class OpenAICompatibleProvider(LLMProvider):
                 usage=response.usage.model_dump() if response.usage else None,
             )
         except Exception as exc:
-            self.mark_error()
+            from openai import APITimeoutError
+
+            self.mark_error(timeout=isinstance(exc, APITimeoutError))
             raise exc
 
     @staticmethod
@@ -127,13 +157,25 @@ class LocalLiteRTProvider(LLMProvider):
         self.model = model
         self.timeout = timeout
         self._client = httpx.AsyncClient(timeout=timeout)
+        self._healthy_cache: bool | None = None
+        self._last_probe: float = 0.0
 
     async def is_healthy(self) -> bool:
+        import time
+
+        now = time.time()
+        # Cache health for 30s so video segment translation does not probe the
+        # local server before every short generation request.
+        if self._healthy_cache is not None and now - self._last_probe < 30:
+            return self._healthy_cache
+        self._last_probe = now
         try:
-            resp = await self._client.get(f"{self.base_url}/models", timeout=5.0)
-            return resp.status_code == 200
+            resp = await self._client.get(f"{self.base_url}/models", timeout=2.0)
+            ok = resp.status_code == 200
         except Exception:
-            return False
+            ok = False
+        self._healthy_cache = ok
+        return ok
 
     async def generate(
         self,
@@ -167,6 +209,7 @@ class LocalLiteRTProvider(LLMProvider):
             text = message.get("content", "")
             if message.get("tool_calls"):
                 text = OpenAICompatibleProvider._format_tool_calls(message["tool_calls"])
+            self.mark_success()
             return LLMResponse(
                 text=text,
                 provider=self.name,
@@ -174,7 +217,9 @@ class LocalLiteRTProvider(LLMProvider):
                 usage=data.get("usage"),
             )
         except Exception as exc:
-            self.mark_error()
+            self.mark_error(
+                timeout=isinstance(exc, httpx.TimeoutException | httpx.ConnectError)
+            )
             raise exc
 
     async def close(self) -> None:
@@ -230,35 +275,18 @@ class RotatingLLMClient:
         tool_choice: str | None = None,
         prefer_local: bool = False,
     ) -> LLMResponse:
-        """Generate with rotation, fallback, and optional local preference."""
+        """Generate with rotation, fallback, and optional local preference.
 
-        async with self._lock:
-            # If local is preferred and healthy, try it first
-            if prefer_local and isinstance(self.local_provider, LocalLiteRTProvider):
-                if await self.local_provider.is_healthy():
-                    try:
-                        return await self.local_provider.generate(
-                            messages,
-                            model=model,
-                            temperature=temperature,
-                            max_tokens=max_tokens,
-                            tools=tools,
-                            tool_choice=tool_choice,
-                        )
-                    except Exception:
-                        self.local_provider.mark_error()
-
-            # Try cloud providers in round-robin
-            attempts = len(self.providers)
-            for _ in range(attempts):
-                provider = self.providers[self._current_index]
-                self._current_index = (self._current_index + 1) % len(self.providers)
-
-                if not provider.is_available():
-                    continue
-
+        The rotation counter is updated under the instance lock, but the
+        provider call itself runs outside the lock so multiple translations
+        can race the LLM concurrently (which is critical for the video dubbing
+        pipeline that translates one ASR segment at a time).
+        """
+        # If local is preferred and healthy, try it first.
+        if prefer_local and isinstance(self.local_provider, LocalLiteRTProvider):
+            if await self.local_provider.is_healthy():
                 try:
-                    return await provider.generate(
+                    return await self.local_provider.generate(
                         messages,
                         model=model,
                         temperature=temperature,
@@ -267,10 +295,47 @@ class RotatingLLMClient:
                         tool_choice=tool_choice,
                     )
                 except Exception as exc:
-                    provider.mark_error()
+                    self.local_provider.mark_error()
                     last_error = exc
+            else:
+                last_error = RuntimeError(
+                    f"Local LiteRT server unavailable at {settings.litert_base_url}"
+                )
+        else:
+            last_error: Exception = RuntimeError("No LLM providers configured")
 
-            raise RuntimeError(f"All LLM providers failed. Last error: {last_error}")
+        # Snapshot rotation order under the lock, then call providers outside.
+        ordered: list[LLMProvider] = []
+        if self.providers:
+            async with self._lock:
+                start = self._current_index
+                self._current_index = (self._current_index + 1) % len(self.providers)
+                for i in range(len(self.providers)):
+                    ordered.append(self.providers[(start + i) % len(self.providers)])
+
+        for provider in ordered:
+            if not provider.is_available():
+                continue
+            if provider is self.local_provider and not await self.local_provider.is_healthy():
+                last_error = RuntimeError(
+                    f"Local LiteRT server unavailable at {settings.litert_base_url}"
+                )
+                continue
+
+            try:
+                return await provider.generate(
+                    messages,
+                    model=model,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    tools=tools,
+                    tool_choice=tool_choice,
+                )
+            except Exception as exc:
+                provider.mark_error()
+                last_error = exc
+
+        raise RuntimeError(f"All LLM providers failed. Last error: {last_error}")
 
     async def local_status(self) -> dict[str, Any]:
         healthy = await self.local_provider.is_healthy()
