@@ -1,0 +1,68 @@
+.micArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) 0;
+}
+
+.mic {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: none;
+  background: var(--brand);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform var(--transition),
+    background var(--transition);
+}
+
+.mic:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.mic:disabled {
+  background: var(--surface-muted);
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+.mic svg {
+  width: 34px;
+  height: 34px;
+}
+
+.recording {
+  background: var(--danger);
+  transform: scale(1.05);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.recording:hover:not(:disabled) {
+  background: var(--danger);
+}
+
+.micHint {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.isRecording .micHint {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--danger-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 18px transparent;
+  }
+}
