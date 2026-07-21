@@ -317,7 +317,7 @@ python scripts/download_models.py --model gemma-4-e2b
 litert-lm serve \
   --from-huggingface-repo=litert-community/gemma-4-E2B-it-litert-lm \
   gemma-4-E2B-it.litertlm \
-  --host=localhost --port=8000
+    --host=localhost --port=8001
 ```
 
 Then set `USE_LOCAL_LITERT=true` in your local `.env` and run the backend locally.

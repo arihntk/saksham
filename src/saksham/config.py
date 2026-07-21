@@ -35,9 +35,9 @@ class Settings(BaseSettings):
     google_ai_studio_api_key: str = ""
     google_ai_studio_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
-    # Local LiteRT-LM
+    # Local LiteRT-LM (runs on its own port, separate from the API server)
     litert_host: str = "http://localhost"
-    litert_port: int = 8000
+    litert_port: int = 8001
     litert_model: str = "gemma-4-E2B-it"
     use_local_litert: bool = True
 
