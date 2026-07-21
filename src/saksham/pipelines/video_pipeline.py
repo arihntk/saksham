@@ -217,7 +217,9 @@ async def create_dubbed_video(
     segment_dir.mkdir(parents=True, exist_ok=True)
 
     # Prepare TTS tasks: strip parenthetical explanations for speech but keep
-    # the full text for subtitle display.
+    # the full text for subtitle display. Segments whose estimated speech
+    # duration exceeds their slot are generated at a faster TTS rate so less
+    # post-hoc tempo stretching is needed.
     tts_tasks: list[dict[str, Any]] = []
     for index, segment in enumerate(translated_segments):
         start = max(0.0, min(float(segment.get("start", 0.0)), source_duration))
@@ -230,6 +232,7 @@ async def create_dubbed_video(
         speech_text = strip_parentheticals(full_text)
         if not speech_text:
             speech_text = full_text
+        slot = end - start
         tts_tasks.append(
             {
                 "index": index,
@@ -237,7 +240,8 @@ async def create_dubbed_video(
                 "full_text": full_text,
                 "start": start,
                 "end": end,
-                "duration": end - start,
+                "duration": slot,
+                "rate": _estimate_tts_rate(speech_text, slot),
                 "clip_path": segment_dir / f"segment_{index:04d}.mp3",
             }
         )
@@ -248,7 +252,12 @@ async def create_dubbed_video(
     async def _gen_clip(task: dict[str, Any]) -> dict[str, Any] | None:
         async with sem:
             try:
-                await text_to_speech(task["speech_text"], language, task["clip_path"])
+                await text_to_speech(
+                    task["speech_text"],
+                    language,
+                    task["clip_path"],
+                    rate=task["rate"],
+                )
                 source_dur = await probe_duration(task["clip_path"])
             except Exception as exc:
                 logger.error("TTS failed for segment %d: %s", task["index"], exc)
@@ -263,7 +272,16 @@ async def create_dubbed_video(
             }
 
     results = await asyncio.gather(*(_gen_clip(t) for t in tts_tasks))
-    clips = [c for c in results if c is not None]
+    clips = sorted(
+        (c for c in results if c is not None),
+        key=lambda c: c["start"],
+    )
+
+    # Hard boundary: a clip may extend into the gap before the next segment
+    # but must never overlap the next clip's start time.
+    for i, clip in enumerate(clips):
+        next_start = clips[i + 1]["start"] if i + 1 < len(clips) else source_duration
+        clip["hard_limit"] = max(0.0, next_start - clip["start"])
 
     if tts_path is None:
         tts_path = output_path.with_suffix(".mp3")
@@ -308,7 +326,38 @@ async def create_dubbed_video(
 
 
 MAX_DUB_TEMPO = 1.35
-MIN_DUB_TEMPO = 0.75
+MIN_DUB_TEMPO = 0.85
+MAX_TTS_RATE_PCT = 35
+# Rough speaking rate of edge-tts neural voices, used only to pre-adjust the
+# TTS rate before generation. The real fit is measured after generation.
+SPEECH_CHARS_PER_SEC = 15.0
+
+
+def _estimate_tts_rate(text: str, slot: float) -> str:
+    """Pick an edge-tts rate so long translations are spoken faster at the source."""
+    if slot <= 0:
+        return "+0%"
+    estimated = len(text) / SPEECH_CHARS_PER_SEC
+    if estimated <= slot:
+        return "+0%"
+    needed = estimated / slot
+    pct = min(round((needed - 1) * 100), MAX_TTS_RATE_PCT)
+    return f"+{pct}%" if pct > 0 else "+0%"
+
+
+def _fit_tempo(actual: float, slot: float, allowed: float) -> tuple[float, float]:
+    """Return (tempo, effective_duration) fitting speech inside its window.
+
+    The clip is sped up at most MAX_DUB_TEMPO and slowed at most MIN_DUB_TEMPO.
+    effective_duration never exceeds allowed, so clips cannot overlap the next
+    segment; extreme cases are trimmed at the boundary instead.
+    """
+    slot = max(slot, 0.05)
+    actual = max(actual, 0.001)
+    allowed = max(allowed, 0.05)
+    tempo = min(max(actual / slot, MIN_DUB_TEMPO), MAX_DUB_TEMPO)
+    effective = min(actual / tempo, allowed)
+    return tempo, effective
 
 
 async def _build_timed_audio(
@@ -317,8 +366,13 @@ async def _build_timed_audio(
     output_path: Path,
 ) -> Path:
     """Mix speech clips into a silent track with exact source-video duration."""
+    usable = [c for c in clips if float(c.get("hard_limit", c["duration"])) >= 0.15]
+    dropped = len(clips) - len(usable)
+    if dropped:
+        logger.warning("Dropped %d TTS clips with no room before the next segment", dropped)
+
     args: list[str] = []
-    for clip in clips:
+    for clip in usable:
         args.extend(["-i", str(clip["path"])])
     args.extend(
         [
@@ -332,24 +386,30 @@ async def _build_timed_audio(
     )
 
     filter_parts = []
-    for index, clip in enumerate(clips):
-        target_duration = float(clip["duration"])
-        source_clip_duration = max(float(clip["source_duration"]), 0.001)
-        tempo = source_clip_duration / max(target_duration, 0.05)
-        tempo = max(MIN_DUB_TEMPO, min(tempo, MAX_DUB_TEMPO))
-        effective_duration = source_clip_duration / tempo
+    for index, clip in enumerate(usable):
+        slot = float(clip["duration"])
+        actual = float(clip["source_duration"])
+        allowed = float(clip.get("hard_limit", slot))
+        tempo, effective = _fit_tempo(actual, slot, allowed)
+        if effective < (actual / tempo) - 0.05:
+            logger.warning(
+                "Trimmed segment at %.2fs: speech %.2fs exceeds window %.2fs",
+                float(clip["start"]),
+                actual,
+                allowed,
+            )
         tempo_filters = ",".join(_atempo_filters(tempo))
         if tempo_filters:
             tempo_filters += ","
         delay_ms = max(0, round(float(clip["start"]) * 1000))
         filter_parts.append(
             f"[{index}:a]asetpts=PTS-STARTPTS,{tempo_filters}"
-            f"apad=whole_dur={effective_duration:.3f},atrim=duration={effective_duration:.3f},"
+            f"apad=whole_dur={effective:.3f},atrim=duration={effective:.3f},"
             f"adelay={delay_ms}:all=1[a{index}]"
         )
 
-    base_index = len(clips)
-    mix_inputs = [f"[{base_index}:a]"] + [f"[a{index}]" for index in range(len(clips))]
+    base_index = len(usable)
+    mix_inputs = [f"[{base_index}:a]"] + [f"[a{index}]" for index in range(len(usable))]
     filter_parts.append(
         "".join(mix_inputs)
         + f"amix=inputs={len(mix_inputs)}:duration=longest:dropout_transition=0:normalize=0,"
