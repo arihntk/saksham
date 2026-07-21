@@ -24,7 +24,7 @@ from saksham.pipelines.study_material import convert_pdf_to_hybrid_html
 from saksham.pipelines.video_pipeline import job_progress, process_video_lecture
 from saksham.rag.document_ingest import ingest_pdf_document, ingest_text_documents
 from saksham.rag.qdrant_store import get_store
-from saksham.utils.text import clean_reasoning_tokens
+from saksham.utils.text import clean_for_speech, clean_reasoning_tokens
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -119,7 +119,7 @@ async def doubt_voice(
     )
 
     # Generate TTS for the answer
-    answer = clean_reasoning_tokens(result["answer"])
+    answer = clean_for_speech(clean_reasoning_tokens(result["answer"]))
     tts_bytes = await text_to_speech_bytes(answer, language)
 
     return JSONResponse(

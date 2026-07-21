@@ -14,7 +14,7 @@ from saksham.audio.asr import transcribe_audio
 from saksham.audio.tts import text_to_speech
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
-from saksham.utils.text import clean_reasoning_tokens, strip_parentheticals
+from saksham.utils.text import clean_for_speech, clean_reasoning_tokens, strip_parentheticals
 
 logger = logging.getLogger(__name__)
 
@@ -232,6 +232,7 @@ async def create_dubbed_video(
         speech_text = strip_parentheticals(full_text)
         if not speech_text:
             speech_text = full_text
+        speech_text = clean_for_speech(speech_text)
         slot = end - start
         tts_tasks.append(
             {
