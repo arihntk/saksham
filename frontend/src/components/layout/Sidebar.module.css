@@ -2,9 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  width: 264px;
+  width: 248px;
   flex-shrink: 0;
-  padding: var(--space-5);
+  padding: var(--space-5) var(--space-4);
   background: var(--bg-elevated);
   border-right: 1px solid var(--border);
   position: sticky;
@@ -13,27 +13,11 @@
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background: var(--brand);
-  color: #fff;
-  font-family: var(--font-indic);
-  font-weight: 600;
-  font-size: 1.1rem;
+  padding: 0 var(--space-2);
 }
 
 .name {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -41,7 +25,7 @@
 .nav {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 2px;
   flex: 1;
 }
 
@@ -49,16 +33,15 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid transparent;
+  padding: var(--space-2) var(--space-3);
+  border: none;
   border-radius: var(--radius);
   background: transparent;
   color: var(--text-muted);
   text-align: left;
   transition:
     background var(--transition),
-    color var(--transition),
-    border-color var(--transition);
+    color var(--transition);
 }
 
 .item:hover {
@@ -67,10 +50,8 @@
 }
 
 .active {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--border);
-  box-shadow: var(--shadow-sm);
+  background: var(--brand-soft);
+  color: var(--brand);
 }
 
 .active .icon {
@@ -84,8 +65,8 @@
 }
 
 .icon svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .itemText {
@@ -94,7 +75,7 @@
 }
 
 .itemLabel {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
 }
 
@@ -107,6 +88,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 .controls {
@@ -138,5 +121,10 @@
 
   .itemHint {
     display: none;
+  }
+
+  .footer {
+    padding-top: 0;
+    border-top: none;
   }
 }

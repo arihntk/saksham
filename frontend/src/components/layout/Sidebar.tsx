@@ -58,7 +58,6 @@ export default function Sidebar({ active, onSelect }: SidebarProps) {
   return (
     <aside className={styles.sidebar}>
       <div className={styles.brand}>
-        <span className={styles.mark}>स</span>
         <span className={styles.name}>Saksham</span>
       </div>
 
