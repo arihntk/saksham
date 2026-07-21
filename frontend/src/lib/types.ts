@@ -58,6 +58,10 @@ export interface ProgressDetail {
   target?: string;
   voice?: string;
   segment_count?: number;
+  sources?: number;
+  pages?: number;
+  translated?: number;
+  failed?: number;
   [key: string]: unknown;
 }
 

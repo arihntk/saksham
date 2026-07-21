@@ -50,18 +50,28 @@ export async function ingestPdf(file: File, replaceExisting = true): Promise<Ing
   return parseJson<IngestResponse>(res, "Indexing failed");
 }
 
-export async function askDoubtText(question: string, language: Language): Promise<DoubtResponse> {
+export async function askDoubtText(
+  question: string,
+  language: Language,
+  jobId?: string,
+): Promise<DoubtResponse> {
   const form = new FormData();
   form.append("question", question);
   form.append("language", language);
+  if (jobId) form.append("job_id", jobId);
   const res = await fetch(`${API_BASE}/doubt/text`, { method: "POST", body: form });
   return parseJson<DoubtResponse>(res, "Request failed");
 }
 
-export async function askDoubtVoice(audio: Blob, language: Language): Promise<DoubtResponse> {
+export async function askDoubtVoice(
+  audio: Blob,
+  language: Language,
+  jobId?: string,
+): Promise<DoubtResponse> {
   const form = new FormData();
   form.append("audio", audio, "question.webm");
   form.append("language", language);
+  if (jobId) form.append("job_id", jobId);
   const res = await fetch(`${API_BASE}/doubt/voice`, { method: "POST", body: form });
   return parseJson<DoubtResponse>(res, "Request failed");
 }
@@ -113,18 +123,31 @@ export async function convertStudyPdf(
   file: File,
   language: Language,
   maxPages: number,
-): Promise<string> {
+  jobId?: string,
+): Promise<StudyResponse> {
   const form = new FormData();
   form.append("pdf", file);
   form.append("language", language);
   form.append("max_pages", String(maxPages));
+  if (jobId) form.append("job_id", jobId);
   const res = await fetch(`${API_BASE}/study/convert`, { method: "POST", body: form });
-  const html = await res.text();
-  if (!res.ok) throw new Error(clipHtmlError(html) || "Conversion failed");
-  return html;
+  return parseJson<StudyResponse>(res, "Conversion failed");
 }
 
-function clipHtmlError(html: string): string {
-  const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  return text.length > 180 ? `${text.slice(0, 180)}...` : text;
+export async function getDoubtProgress(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<ProgressResponse> {
+  const res = await fetch(`${API_BASE}/doubt/progress/${jobId}`, { signal });
+  if (!res.ok) throw new Error("Progress check failed");
+  return res.json();
+}
+
+export async function getStudyProgress(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<ProgressResponse> {
+  const res = await fetch(`${API_BASE}/study/progress/${jobId}`, { signal });
+  if (!res.ok) throw new Error("Progress check failed");
+  return res.json();
 }

@@ -22,6 +22,7 @@ from saksham.config import settings
 from saksham.models.llm_client import llm_client
 from saksham.pipelines.study_material import convert_pdf_to_hybrid_html
 from saksham.pipelines.video_pipeline import job_progress, process_video_lecture
+from saksham.pipelines.progress import get_progress as get_shared_progress
 from saksham.rag.document_ingest import ingest_pdf_document, ingest_text_documents
 from saksham.rag.qdrant_store import get_store
 from saksham.utils.text import clean_for_speech, clean_reasoning_tokens
@@ -82,6 +83,7 @@ async def doubt_text(
     language: str = Form("hi"),
     agentic: bool = Form(False),
     prefer_local: bool = Form(False),
+    job_id: str = Form(""),
 ) -> dict[str, Any]:
     """Answer a text-based doubt."""
     if language not in settings.supported_languages:
@@ -92,6 +94,7 @@ async def doubt_text(
         language=language,
         agentic=agentic,
         prefer_local=prefer_local,
+        job_id=job_id or None,
     )
     return result
 
@@ -102,6 +105,7 @@ async def doubt_voice(
     language: str = Form("hi"),
     agentic: bool = Form(False),
     prefer_local: bool = Form(False),
+    job_id: str = Form(""),
 ) -> JSONResponse:
     """Answer a voice-based doubt and return voice output."""
     if language not in settings.supported_languages:
@@ -116,6 +120,7 @@ async def doubt_voice(
         language=language,
         agentic=agentic,
         prefer_local=prefer_local,
+        job_id=job_id or None,
     )
 
     # Generate TTS for the answer
@@ -128,6 +133,7 @@ async def doubt_voice(
             "answer": answer,
             "language": language,
             "provider": result.get("provider"),
+            "model": result.get("model"),
             "sources": result.get("sources", []),
             "audio_base64": base64.b64encode(tts_bytes).decode("utf-8"),
         }
@@ -183,10 +189,26 @@ async def video_upload(
 
 
 @app.get("/video/progress/{job_id}")
-async def video_progress(job_id: str) -> dict[str, str]:
-    """Poll current pipeline stage for a running job."""
-    stage = job_progress.get(job_id, "")
-    return {"job_id": job_id, "stage": stage}
+async def video_progress(job_id: str) -> dict[str, Any]:
+    """Poll current pipeline stage and metadata for a running job."""
+    entry = job_progress.get(job_id)
+    if entry is None:
+        return {"job_id": job_id, "stage": "", "detail": {}}
+    return {"job_id": job_id, **entry}
+
+
+@app.get("/doubt/progress/{job_id}")
+async def doubt_progress(job_id: str) -> dict[str, Any]:
+    """Poll current doubt pipeline stage and metadata."""
+    entry = get_shared_progress(job_id)
+    return {"job_id": job_id, **entry}
+
+
+@app.get("/study/progress/{job_id}")
+async def study_progress(job_id: str) -> dict[str, Any]:
+    """Poll current study pipeline stage and metadata."""
+    entry = get_shared_progress(job_id)
+    return {"job_id": job_id, **entry}
 
 
 def _find_dubbed_video(job_id: str) -> Path:
@@ -224,7 +246,8 @@ async def study_convert(
     language: str = Form("hi"),
     max_pages: int = Form(2),
     prefer_local: bool = Form(False),
-) -> HTMLResponse:
+    job_id: str = Form(""),
+) -> JSONResponse:
     """Convert uploaded PDF to hybrid HTML."""
     if language not in settings.supported_languages:
         raise HTTPException(status_code=400, detail="Unsupported language")
@@ -238,9 +261,18 @@ async def study_convert(
         language=language,
         max_pages=max_pages,
         prefer_local=prefer_local,
+        job_id=job_id or None,
     )
 
-    return HTMLResponse(content=result["html"])
+    return JSONResponse(
+        content={
+            "html": result["html"],
+            "pages_processed": result["pages_processed"],
+            "translated_count": result.get("translated_count", 0),
+            "failed_count": result.get("failed_count", 0),
+            "language": result["language"],
+        }
+    )
 
 
 @app.get("/knowledge/status")

@@ -22,17 +22,27 @@ export default function VideoPanel() {
   const { backendOnline, language, refreshSystem } = useSystem();
   const toast = useToast();
   const { t } = useI18n();
-  const { phase, percent, stageKey, result, error, start } = useVideoJob();
+  const { phase, percent, stageKey, detail, result, error, start } = useVideoJob();
 
   const [sourceKind, setSourceKind] = useState<Source>("youtube");
   const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const notified = useRef(false);
+  const toastedLang = useRef(false);
+  const toastedVoice = useRef(false);
+  const toastedDuration = useRef(false);
+  const toastedSegments = useRef(false);
 
   const running = phase === "running";
 
   useEffect(() => {
-    if (phase === "running") notified.current = false;
+    if (phase === "running") {
+      notified.current = false;
+      toastedLang.current = false;
+      toastedVoice.current = false;
+      toastedDuration.current = false;
+      toastedSegments.current = false;
+    }
     if (phase === "done" && !notified.current) {
       notified.current = true;
       toast(t("video.ready"), "success");
@@ -42,6 +52,26 @@ export default function VideoPanel() {
       toast(error, "error");
     }
   }, [phase, error, toast, t]);
+
+  useEffect(() => {
+    if (detail.detected_language && !toastedLang.current) {
+      toastedLang.current = true;
+      const prob = detail.language_probability != null ? ` (${(detail.language_probability * 100).toFixed(0)}%)` : "";
+      toast(`${t("video.detectedLang")}: ${detail.detected_language}${prob}`, "info");
+    }
+    if (detail.voice && !toastedVoice.current) {
+      toastedVoice.current = true;
+      toast(`${t("video.ttsVoice")}: ${detail.voice}`, "info");
+    }
+    if (detail.duration != null && !toastedDuration.current) {
+      toastedDuration.current = true;
+      toast(`${t("video.duration")}: ${detail.duration.toFixed(1)}s`, "info");
+    }
+    if (detail.segments != null && !toastedSegments.current) {
+      toastedSegments.current = true;
+      toast(`${t("video.segments")}: ${detail.segments}`, "info");
+    }
+  }, [detail, toast, t]);
 
   const handleSubmit = () => {
     if (!backendOnline) {
@@ -121,6 +151,7 @@ export default function VideoPanel() {
             <video controls preload="metadata" playsInline src={videoStreamUrl(result.job_id)}>
               {t("video.noVideoSupport")}
             </video>
+
             {original && (
               <p>
                 <strong>{t("video.original")}</strong>

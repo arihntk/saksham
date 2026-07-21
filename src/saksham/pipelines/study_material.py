@@ -13,6 +13,7 @@ import fitz
 
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
+from saksham.pipelines.progress import set_progress
 from saksham.utils.text import clean_reasoning_tokens, markdown_to_html
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,7 @@ async def convert_pdf_to_hybrid_html(
     language: str,
     max_pages: int = 2,
     prefer_local: bool = False,
+    job_id: str | None = None,
 ) -> dict[str, Any]:
     """Convert first N pages of a PDF to hybrid HTML."""
     pdf_path = Path(pdf_path)
@@ -73,6 +75,9 @@ async def convert_pdf_to_hybrid_html(
 
     doc = fitz.open(str(pdf_path))
     pages = min(len(doc), max_pages)
+
+    if job_id:
+        set_progress(job_id, "processing", pages=pages, translated=0, failed=0)
 
     html_parts = [
         "<!DOCTYPE html>",
@@ -133,6 +138,9 @@ async def convert_pdf_to_hybrid_html(
                 translation = f"[Translation unavailable: {exc}]"
                 failed_count += 1
 
+            if job_id:
+                set_progress(job_id, "processing", pages=pages, translated=translated_count, failed=failed_count)
+
             heading_class = " heading" if is_heading else ""
             html_parts.append('<div class="section">')
             html_parts.append(
@@ -159,5 +167,7 @@ async def convert_pdf_to_hybrid_html(
     return {
         "language": language,
         "pages_processed": pages,
+        "translated_count": translated_count,
+        "failed_count": failed_count,
         "html": html_content,
     }

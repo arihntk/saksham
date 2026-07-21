@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSystem } from "../../context/SystemContext";
 import { useToast } from "../../context/ToastContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { useRecorder } from "../../hooks/useRecorder";
-import { askDoubtText, askDoubtVoice } from "../../api/client";
+import { useProgressPoller } from "../../hooks/useProgressPoller";
+import { askDoubtText, askDoubtVoice, getDoubtProgress } from "../../api/client";
 import { clip, renderMarkdown } from "../../lib/text";
 import type { DoubtResponse } from "../../lib/types";
 import Card from "../ui/Card";
@@ -29,13 +30,28 @@ export default function DoubtPanel() {
   const [error, setError] = useState("");
   const [micHint, setMicHint] = useState(t("doubt.hold"));
 
+  const { detail, start: startPolling, stop: stopPolling } = useProgressPoller(getDoubtProgress);
+  const toastedSources = useRef(false);
+
   const ready = backendOnline && kbReady;
 
   useEffect(() => {
     if (backendOnline) void refreshKnowledge();
-    // Re-check documents whenever the panel becomes visible.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (busy) {
+      toastedSources.current = false;
+    }
+  }, [busy]);
+
+  useEffect(() => {
+    if (detail.sources != null && !toastedSources.current) {
+      toastedSources.current = true;
+      toast(`${t("doubt.sources")}: ${detail.sources}`, "info");
+    }
+  }, [detail, toast, t]);
 
   const requireReady = (): boolean => {
     if (!backendOnline) {
@@ -55,18 +71,21 @@ export default function DoubtPanel() {
       toast(t("doubt.recordShort"), "warning");
       return;
     }
+    const jobId = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
     setBusy(true);
     setMicHint(t("doubt.processing"));
     setAnswer(null);
     setError("");
+    startPolling(jobId);
     try {
-      const data = await askDoubtVoice(blob, language);
+      const data = await askDoubtVoice(blob, language, jobId);
       setAnswer(data);
       toast(t("doubt.answerReady"), "success");
     } catch (err) {
       setError(err instanceof Error ? err.message : t("doubt.requestFailed"));
       toast(err instanceof Error ? err.message : t("doubt.requestFailed"), "error");
     } finally {
+      stopPolling();
       setBusy(false);
       setMicHint(t("doubt.hold"));
     }
@@ -81,17 +100,20 @@ export default function DoubtPanel() {
     if (!requireReady()) return;
     const trimmed = question.trim();
     if (!trimmed) return toast(t("doubt.enterQuestion"), "warning");
+    const jobId = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
     setBusy(true);
     setAnswer(null);
     setError("");
+    startPolling(jobId);
     try {
-      const data = await askDoubtText(trimmed, language);
+      const data = await askDoubtText(trimmed, language, jobId);
       setAnswer(data);
       toast(t("doubt.answerReady"), "success");
     } catch (err) {
       setError(err instanceof Error ? err.message : t("doubt.requestFailed"));
       toast(err instanceof Error ? err.message : t("doubt.requestFailed"), "error");
     } finally {
+      stopPolling();
       setBusy(false);
     }
   };
@@ -205,6 +227,12 @@ export default function DoubtPanel() {
               className={panels.snippet}
               dangerouslySetInnerHTML={{ __html: renderMarkdown(answer.answer) }}
             />
+            {(answer.provider || answer.model) && (
+              <p className={panels.metaLine}>
+                {answer.provider && <span>{t("doubt.provider")}: <strong>{answer.provider}</strong></span>}
+                {answer.model && <span>{t("doubt.model")}: <strong>{answer.model}</strong></span>}
+              </p>
+            )}
             {answer.audio_base64 && (
               <audio controls autoPlay src={`data:audio/mp3;base64,${answer.audio_base64}`} />
             )}
@@ -216,6 +244,9 @@ export default function DoubtPanel() {
                 <div className={panels.sources}>
                   {answer.sources.map((source, index) => (
                     <div key={index} className={panels.sourceItem}>
+                      {source.score != null && (
+                        <span className={panels.sourceScore}>{source.score.toFixed(3)}</span>
+                      )}
                       {clip(source.text ?? String(source), 160)}
                     </div>
                   ))}

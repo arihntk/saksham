@@ -10,6 +10,7 @@ from typing import Any
 
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
+from saksham.pipelines.progress import set_progress
 from saksham.rag.qdrant_store import get_store
 from saksham.utils.text import clean_reasoning_tokens
 
@@ -40,11 +41,14 @@ class DoubtAgent:
         question: str,
         language: str,
         prefer_local: bool = False,
+        job_id: str | None = None,
     ) -> dict[str, Any]:
         """Solve a doubt in the given language."""
         language_name = LANGUAGE_NAMES.get(language, language)
 
         # Step 1: retrieve relevant context
+        if job_id:
+            set_progress(job_id, "retrieving", stage="retrieving")
         results = self.store.hybrid_search(question, top_k=settings.top_k)
         context = [
             (
@@ -53,6 +57,8 @@ class DoubtAgent:
             )
             for result in results
         ]
+        if job_id:
+            set_progress(job_id, "generating", sources=len(context))
 
         # Step 2: build messages
         system_msg = self.system_prompt.replace("{{language_name}}", language_name)
@@ -147,6 +153,8 @@ class DoubtAgent:
 
         tool_results: list[dict[str, Any]] = []
         final_answer = ""
+        last_provider = ""
+        last_model = ""
 
         for iteration in range(max_iterations):
             response = await llm_client.generate(
@@ -157,6 +165,8 @@ class DoubtAgent:
                 tool_choice="auto",
                 prefer_local=prefer_local,
             )
+            last_provider = response.provider
+            last_model = response.model
 
             # Try to parse tool calls
             tool_calls = self._parse_tool_calls(response.text)
@@ -193,6 +203,8 @@ class DoubtAgent:
             "question": question,
             "language": language,
             "answer": clean_reasoning_tokens(final_answer),
+            "provider": last_provider,
+            "model": last_model,
             "sources": tool_results[: settings.top_k],
             "iterations": iteration + 1,
         }
@@ -214,8 +226,9 @@ async def solve_doubt(
     language: str = "hi",
     agentic: bool = False,
     prefer_local: bool = False,
+    job_id: str | None = None,
 ) -> dict[str, Any]:
     agent = DoubtAgent()
     if agentic:
         return await agent.agentic_solve(question, language, prefer_local=prefer_local)
-    return await agent.solve(question, language, prefer_local=prefer_local)
+    return await agent.solve(question, language, prefer_local=prefer_local, job_id=job_id)

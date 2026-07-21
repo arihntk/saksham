@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSystem } from "../../context/SystemContext";
 import { useToast } from "../../context/ToastContext";
 import { useI18n } from "../../i18n/I18nContext";
-import { convertStudyPdf } from "../../api/client";
+import { useProgressPoller } from "../../hooks/useProgressPoller";
+import { convertStudyPdf, getStudyProgress } from "../../api/client";
+import type { StudyResponse } from "../../lib/types";
 import Card from "../ui/Card";
 import Button from "../ui/Button";
 import Dropzone from "../ui/Dropzone";
@@ -19,13 +21,36 @@ export default function StudyPanel() {
   const [pages, setPages] = useState(2);
   const [busy, setBusy] = useState(false);
   const [htmlUrl, setHtmlUrl] = useState<string | null>(null);
+  const [stats, setStats] = useState<StudyResponse | null>(null);
   const [error, setError] = useState("");
+
+  const { detail, start: startPolling, stop: stopPolling } = useProgressPoller(getStudyProgress);
+  const toastedPages = useRef(false);
+  const toastedTranslated = useRef(false);
 
   useEffect(() => {
     return () => {
       if (htmlUrl) URL.revokeObjectURL(htmlUrl);
     };
   }, [htmlUrl]);
+
+  useEffect(() => {
+    if (busy) {
+      toastedPages.current = false;
+      toastedTranslated.current = false;
+    }
+  }, [busy]);
+
+  useEffect(() => {
+    if (detail.pages != null && !toastedPages.current) {
+      toastedPages.current = true;
+      toast(`${t("study.pages")}: ${detail.pages}`, "info");
+    }
+    if (detail.translated != null && detail.translated > 0 && !toastedTranslated.current) {
+      toastedTranslated.current = true;
+      toast(`${t("study.sectionsTranslated")}: ${detail.translated}`, "info");
+    }
+  }, [detail, toast, t]);
 
   const handleConvert = async () => {
     if (!backendOnline) return toast(t("study.backendOffline"), "error");
@@ -39,15 +64,24 @@ export default function StudyPanel() {
     setError("");
     if (htmlUrl) URL.revokeObjectURL(htmlUrl);
     setHtmlUrl(null);
+    setStats(null);
+    const jobId = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+    startPolling(jobId);
     try {
-      const html = await convertStudyPdf(file, language, pages);
-      const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      const data = await convertStudyPdf(file, language, pages, jobId);
+      const url = URL.createObjectURL(new Blob([data.html], { type: "text/html" }));
       setHtmlUrl(url);
-      toast(t("study.convertedToast"), "success");
+      setStats(data);
+      toast(
+        `${t("study.convertedToast")} — ${data.translated_count} ${t("study.sectionsTranslated")}` +
+          (data.failed_count > 0 ? `, ${data.failed_count} ${t("study.sectionsFailed")}` : ""),
+        "success",
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : t("study.conversionFailed"));
       toast(err instanceof Error ? err.message : t("study.conversionFailed"), "error");
     } finally {
+      stopPolling();
       setBusy(false);
     }
   };
@@ -98,6 +132,15 @@ export default function StudyPanel() {
 
         {htmlUrl && (
           <ResultCard status="ok" heading={t("study.converted")}>
+            {stats && (
+              <p className={panels.metaLine}>
+                <span>{t("study.pagesProcessed")}: <strong>{stats.pages_processed}</strong></span>
+                <span>{t("study.sectionsTranslated")}: <strong>{stats.translated_count}</strong></span>
+                {stats.failed_count > 0 && (
+                  <span>{t("study.sectionsFailed")}: <strong>{stats.failed_count}</strong></span>
+                )}
+              </p>
+            )}
             <iframe src={htmlUrl} title={t("study.title")} />
             <div className={panels.actions}>
               <a className={panels.downloadBtn} href={htmlUrl} download="saksham-material.html">
