@@ -46,8 +46,18 @@ def transcribe_audio(
 
     text_parts = []
     word_parts = []
+    segment_parts = []
     for segment in segments:
-        text_parts.append(segment.text.strip())
+        segment_text = segment.text.strip()
+        if segment_text:
+            text_parts.append(segment_text)
+            segment_parts.append(
+                {
+                    "text": segment_text,
+                    "start": segment.start,
+                    "end": segment.end,
+                }
+            )
         if word_timestamps and segment.words:
             for word in segment.words:
                 word_parts.append(
@@ -62,6 +72,7 @@ def transcribe_audio(
         "text": " ".join(text_parts),
         "language": info.language,
         "language_probability": info.language_probability,
+        "segments": segment_parts,
         "words": word_parts,
     }
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -15,8 +14,12 @@ from saksham.audio.asr import transcribe_audio
 from saksham.audio.tts import text_to_speech
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
+from saksham.utils.text import clean_reasoning_tokens, strip_parentheticals
 
 logger = logging.getLogger(__name__)
+
+# In-memory progress store keyed by job_id for frontend polling.
+job_progress: dict[str, str] = {}
 
 
 def _load_translate_prompt() -> str:
@@ -34,6 +37,29 @@ async def run_ffmpeg(args: list[str]) -> None:
     stdout, stderr = await proc.communicate()
     if proc.returncode != 0:
         raise RuntimeError(f"ffmpeg failed: {stderr.decode()}")
+
+
+async def probe_duration(media_path: Path) -> float:
+    """Return a media file's duration in seconds."""
+    proc = await asyncio.create_subprocess_exec(
+        "ffprobe",
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "default=noprint_wrappers=1:nokey=1",
+        str(media_path),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await proc.communicate()
+    if proc.returncode != 0:
+        raise RuntimeError(f"ffprobe failed: {stderr.decode().strip()}")
+    try:
+        return float(stdout.decode().strip())
+    except ValueError as exc:
+        raise RuntimeError(f"Could not read duration for {media_path}") from exc
 
 
 async def download_youtube_video(url: str, output_dir: Path) -> Path:
@@ -98,7 +124,72 @@ async def translate_text(
         max_tokens=2048,
         prefer_local=prefer_local,
     )
-    return response.text
+    return clean_reasoning_tokens(response.text)
+
+
+async def translate_segments(
+    segments: list[dict[str, Any]],
+    language: str,
+    language_name: str,
+    prefer_local: bool = False,
+    concurrency: int = 4,
+) -> list[dict[str, Any]]:
+    """Translate each ASR segment independently so speech can follow its timeline.
+
+    Segments are translated concurrently with a bounded semaphore so one slow
+    or hung LLM provider does not stall the whole dubbed-video pipeline. The
+    returned list preserves the original segment order.
+    """
+    semaphore = asyncio.Semaphore(max(1, concurrency))
+
+    non_empty = [
+        (index, segment)
+        for index, segment in enumerate(segments)
+        if str(segment.get("text", "")).strip()
+    ]
+    total = len(non_empty)
+    logger.info(
+        "Translating %d ASR segments into %s (concurrency=%d)",
+        total,
+        language_name,
+        max(1, concurrency),
+    )
+
+    async def translate_one(index: int, segment: dict[str, Any]) -> dict[str, Any] | None:
+        async with semaphore:
+            source_text = str(segment.get("text", "")).strip()
+            try:
+                translated = await translate_text(
+                    source_text,
+                    language,
+                    language_name,
+                    prefer_local=prefer_local,
+                )
+            except Exception as exc:
+                logger.error(
+                    "Translation failed for segment %d / %d: %s",
+                    index + 1,
+                    total,
+                    exc,
+                )
+                return None
+            logger.info(
+                "Translated segment %d / %d (%.1fs-%.1ss)",
+                index + 1,
+                total,
+                float(segment.get("start", 0.0)),
+                float(segment.get("end", 0.0)),
+            )
+            return {
+                "text": translated,
+                "start": float(segment.get("start", 0.0)),
+                "end": float(segment.get("end", 0.0)),
+            }
+
+    results = await asyncio.gather(
+        *(translate_one(index, segment) for index, segment in non_empty)
+    )
+    return [item for item in results if item is not None]
 
 
 async def create_dubbed_video(
@@ -107,20 +198,82 @@ async def create_dubbed_video(
     language: str,
     output_path: Path,
     tts_path: Path | None = None,
+    translated_segments: list[dict[str, Any]] | None = None,
+    video_duration: float | None = None,
 ) -> dict[str, Any]:
-    """Create dubbed video by replacing audio with TTS and burning subtitles."""
+    """Create a dubbed video with each translated utterance placed on its ASR timeline."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    source_duration = video_duration or await probe_duration(video_path)
 
-    # Generate TTS audio if not provided
+    if not translated_segments:
+        translated_segments = [
+            {"text": translated_text, "start": 0.0, "end": source_duration}
+        ]
+
+    # Generate one voice clip per source segment, then mix those clips into a
+    # track with the same duration as the source video. This prevents a single
+    # unconstrained TTS recording from drifting or being cut by -shortest.
+    segment_dir = output_path.parent / "tts_segments"
+    segment_dir.mkdir(parents=True, exist_ok=True)
+
+    # Prepare TTS tasks: strip parenthetical explanations for speech but keep
+    # the full text for subtitle display.
+    tts_tasks: list[dict[str, Any]] = []
+    for index, segment in enumerate(translated_segments):
+        start = max(0.0, min(float(segment.get("start", 0.0)), source_duration))
+        end = max(start, min(float(segment.get("end", source_duration)), source_duration))
+        if end <= start:
+            continue
+        full_text = clean_reasoning_tokens(str(segment.get("text", "")).strip())
+        if not full_text:
+            continue
+        speech_text = strip_parentheticals(full_text)
+        if not speech_text:
+            speech_text = full_text
+        tts_tasks.append(
+            {
+                "index": index,
+                "speech_text": speech_text,
+                "full_text": full_text,
+                "start": start,
+                "end": end,
+                "duration": end - start,
+                "clip_path": segment_dir / f"segment_{index:04d}.mp3",
+            }
+        )
+
+    # Generate TTS clips concurrently for speed.
+    sem = asyncio.Semaphore(6)
+
+    async def _gen_clip(task: dict[str, Any]) -> dict[str, Any] | None:
+        async with sem:
+            try:
+                await text_to_speech(task["speech_text"], language, task["clip_path"])
+                source_dur = await probe_duration(task["clip_path"])
+            except Exception as exc:
+                logger.error("TTS failed for segment %d: %s", task["index"], exc)
+                return None
+            return {
+                "path": task["clip_path"],
+                "start": task["start"],
+                "duration": task["duration"],
+                "source_duration": source_dur,
+                "text": task["full_text"],
+                "end": task["end"],
+            }
+
+    results = await asyncio.gather(*(_gen_clip(t) for t in tts_tasks))
+    clips = [c for c in results if c is not None]
+
     if tts_path is None:
         tts_path = output_path.with_suffix(".mp3")
-        await text_to_speech(translated_text, language, tts_path)
+    await _build_timed_audio(clips, source_duration, tts_path)
 
-    # Create subtitles from translated text (chunked)
+    # Subtitles use the same timestamps as the dubbed clips.
     subtitle_path = output_path.with_suffix(".srt")
-    await _create_simple_srt(translated_text, subtitle_path)
+    await _create_timed_srt(translated_segments, subtitle_path, source_duration)
 
-    # Merge: replace original audio with TTS audio
+    # Replace the original audio while preserving the complete video duration.
     await run_ffmpeg(
         [
             "-i",
@@ -137,7 +290,10 @@ async def create_dubbed_video(
             "aac",
             "-b:a",
             "128k",
-            "-shortest",
+            "-t",
+            f"{source_duration:.3f}",
+            "-movflags",
+            "+faststart",
             str(output_path),
         ]
     )
@@ -146,25 +302,115 @@ async def create_dubbed_video(
         "video_path": str(output_path),
         "tts_path": str(tts_path),
         "subtitle_path": str(subtitle_path),
+        "duration": source_duration,
+        "segment_count": len(clips),
     }
 
 
-async def _create_simple_srt(text: str, output_path: Path, duration: float = 300.0) -> Path:
-    """Create a simple SRT file splitting text by sentences."""
-    import re
+MAX_DUB_TEMPO = 1.35
+MIN_DUB_TEMPO = 0.75
 
-    sentences = re.split(r"(?<=[.!?।])\s+", text.strip())
-    sentences = [s for s in sentences if s]
 
-    if not sentences:
-        sentences = [text]
+async def _build_timed_audio(
+    clips: list[dict[str, Any]],
+    duration: float,
+    output_path: Path,
+) -> Path:
+    """Mix speech clips into a silent track with exact source-video duration."""
+    args: list[str] = []
+    for clip in clips:
+        args.extend(["-i", str(clip["path"])])
+    args.extend(
+        [
+            "-f",
+            "lavfi",
+            "-t",
+            f"{duration:.3f}",
+            "-i",
+            "anullsrc=channel_layout=stereo:sample_rate=48000",
+        ]
+    )
 
-    chunk_duration = duration / max(len(sentences), 1)
+    filter_parts = []
+    for index, clip in enumerate(clips):
+        target_duration = float(clip["duration"])
+        source_clip_duration = max(float(clip["source_duration"]), 0.001)
+        tempo = source_clip_duration / max(target_duration, 0.05)
+        tempo = max(MIN_DUB_TEMPO, min(tempo, MAX_DUB_TEMPO))
+        effective_duration = source_clip_duration / tempo
+        tempo_filters = ",".join(_atempo_filters(tempo))
+        if tempo_filters:
+            tempo_filters += ","
+        delay_ms = max(0, round(float(clip["start"]) * 1000))
+        filter_parts.append(
+            f"[{index}:a]asetpts=PTS-STARTPTS,{tempo_filters}"
+            f"apad=whole_dur={effective_duration:.3f},atrim=duration={effective_duration:.3f},"
+            f"adelay={delay_ms}:all=1[a{index}]"
+        )
+
+    base_index = len(clips)
+    mix_inputs = [f"[{base_index}:a]"] + [f"[a{index}]" for index in range(len(clips))]
+    filter_parts.append(
+        "".join(mix_inputs)
+        + f"amix=inputs={len(mix_inputs)}:duration=longest:dropout_transition=0:normalize=0,"
+        f"atrim=duration={duration:.3f},asetpts=PTS-STARTPTS[aout]"
+    )
+    args.extend(
+        [
+            "-filter_complex",
+            ";".join(filter_parts),
+            "-map",
+            "[aout]",
+            "-c:a",
+            "libmp3lame",
+            "-ar",
+            "48000",
+            "-ac",
+            "2",
+            str(output_path),
+        ]
+    )
+    await run_ffmpeg(args)
+    return output_path
+
+
+def _atempo_filters(factor: float) -> list[str]:
+    """Represent any tempo factor using ffmpeg's 0.5–2.0 atempo range."""
+    filters = []
+    while factor > 2.0:
+        filters.append("atempo=2.0")
+        factor /= 2.0
+    while factor < 0.5:
+        filters.append("atempo=0.5")
+        factor /= 0.5
+    if abs(factor - 1.0) > 0.001:
+        filters.append(f"atempo={factor:.6f}")
+    return filters
+
+
+async def _create_timed_srt(
+    segments: list[dict[str, Any]],
+    output_path: Path,
+    duration: float,
+) -> Path:
+    """Create subtitles using translated segment timestamps.
+
+    Enforces a minimum display time so viewers can read each line.
+    """
+    MIN_DISPLAY = 2.5
     lines = []
-    for i, sentence in enumerate(sentences):
-        start = i * chunk_duration
-        end = start + chunk_duration
-        lines.append(f"{i + 1}")
+    subtitle_index = 0
+    for segment in segments:
+        sentence = clean_reasoning_tokens(str(segment.get("text", "")).strip())
+        start = max(0.0, min(float(segment.get("start", 0.0)), duration))
+        end = max(start, min(float(segment.get("end", duration)), duration))
+        if not sentence or end <= start:
+            continue
+        # Extend short segments so text stays readable.
+        if end - start < MIN_DISPLAY:
+            end = min(start + MIN_DISPLAY, duration)
+        subtitle_index += 1
+        lines.append(f"{subtitle_index}")
         lines.append(f"{_format_srt_time(start)} --> {_format_srt_time(end)}")
         lines.append(sentence)
         lines.append("")
@@ -189,50 +435,75 @@ async def process_video_lecture(
     output_dir: Path | None = None,
     prefer_local: bool = False,
     is_youtube: bool = False,
+    job_id: str | None = None,
 ) -> dict[str, Any]:
     """End-to-end pipeline for video lecture dubbing."""
     output_dir = output_dir or settings.outputs_dir
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    job_id = _short_id()
+    job_id = job_id or _short_id()
     job_dir = output_dir / f"video_job_{job_id}"
     job_dir.mkdir(parents=True, exist_ok=True)
 
+    def _progress(stage: str) -> None:
+        job_progress[job_id] = stage
+
     # Step 1: obtain video
+    _progress("downloading" if is_youtube else "preparing")
     if is_youtube:
         video_path = await download_youtube_video(str(source), job_dir)
     else:
         video_path = Path(source)
 
     # Step 2: extract audio
+    _progress("extracting_audio")
     audio_path = job_dir / "audio.mp3"
     await extract_audio(video_path, audio_path)
 
     # Step 3: transcribe
+    _progress("transcribing")
     transcription = transcribe_audio(audio_path)
     original_text = transcription["text"]
+    video_duration = await probe_duration(video_path)
 
-    # Step 4: translate
-    translated_text = await translate_text(
-        original_text,
+    # Step 4: translate each ASR segment so the translated speech has source
+    # timestamps to follow. The full text is still returned for the UI.
+    _progress("translating")
+    translated_segments = await translate_segments(
+        transcription.get("segments", []),
         language,
         language_name,
         prefer_local=prefer_local,
+        concurrency=6,
     )
+    translated_text = " ".join(segment["text"] for segment in translated_segments).strip()
+    if not translated_text and original_text:
+        translated_text = await translate_text(
+            original_text,
+            language,
+            language_name,
+            prefer_local=prefer_local,
+        )
 
     # Step 5: dub
+    _progress("generating_speech")
     output_video = job_dir / f"dubbed_{language}.mp4"
     result = await create_dubbed_video(
         video_path,
         translated_text,
         language,
         output_video,
+        translated_segments=translated_segments,
+        video_duration=video_duration,
     )
+
+    job_progress.pop(job_id, None)
 
     return {
         "job_id": job_id,
         "original_text": original_text,
         "translated_text": translated_text,
+        "translated_segments": translated_segments,
         "language": language,
         **result,
     }
