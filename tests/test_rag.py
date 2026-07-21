@@ -5,7 +5,12 @@ from saksham.rag.qdrant_store import QdrantEdgeStore
 
 
 def test_chunk_text_normalizes_hyphenated_pdf_line_wraps():
-    chunks = chunk_text("Self-\nattention connects positions in a sequence.")
+    text = (
+        "Self-\nattention connects positions in a sequence. "
+        "The dominant sequence transduction models are based on complex recurrent "
+        "or convolutional neural networks that include an encoder and a decoder."
+    )
+    chunks = chunk_text(text)
     assert chunks
     assert "Self-attention" in chunks[0]
 

@@ -62,8 +62,8 @@ class Settings(BaseSettings):
     # RAG
     vector_collection_name: str = "saksham_knowledge"
     vector_size: int = 768  # embeddinggemma-300m output dimension
-    chunk_size: int = 512
-    chunk_overlap: int = 128
+    chunk_size: int = 1024
+    chunk_overlap: int = 200
     top_k: int = 5
 
     # Supported languages for UI

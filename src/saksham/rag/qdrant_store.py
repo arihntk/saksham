@@ -190,6 +190,18 @@ class QdrantEdgeStore:
         return self._rrf_fusion([dense_results, *sparse_results], top_k, query=query)
 
     @staticmethod
+    def _is_quality_result(text: str) -> bool:
+        """Filter out fragments too short or too noisy to be useful context."""
+        if len(text) < 80:
+            return False
+        words = text.split()
+        if len(words) < 10:
+            return False
+        # Mostly commas/numbers suggests an author list or table fragment.
+        alpha_ratio = sum(c.isalpha() or c.isspace() for c in text) / max(len(text), 1)
+        return alpha_ratio > 0.6
+
+    @staticmethod
     def _query_variants(query: str) -> list[str]:
         """Create lexical variants for technical terms and conversational queries."""
         query = query.strip()
@@ -253,16 +265,23 @@ class QdrantEdgeStore:
                 if matched:
                     scores[pid] += 0.5 * matched / len(query_terms)
 
-        sorted_ids = sorted(scores, key=scores.get, reverse=True)[:top_k]
-        return [
-            {
-                "id": pid,
-                "score": scores[pid],
-                "text": payloads[pid].get("text", ""),
-                **{k: v for k, v in payloads[pid].items() if k != "text"},
-            }
-            for pid in sorted_ids
-        ]
+        sorted_ids = sorted(scores, key=scores.get, reverse=True)
+        results = []
+        for pid in sorted_ids:
+            text = payloads[pid].get("text", "")
+            if not QdrantEdgeStore._is_quality_result(text):
+                continue
+            results.append(
+                {
+                    "id": pid,
+                    "score": scores[pid],
+                    "text": text,
+                    **{k: v for k, v in payloads[pid].items() if k != "text"},
+                }
+            )
+            if len(results) >= top_k:
+                break
+        return results
 
     @staticmethod
     def _focused_terms(query: str) -> list[str]:
