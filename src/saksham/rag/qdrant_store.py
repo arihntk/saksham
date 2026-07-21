@@ -3,20 +3,25 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from typing import Any
 
 import numpy as np
 from qdrant_edge import (
+    Bm25,
+    Bm25Config,
     Distance,
     EdgeConfig,
     EdgeOptimizersConfig,
     EdgeShard,
+    EdgeSparseVectorParams,
     EdgeVectorParams,
     Modifier,
     Point,
     Query,
     QueryRequest,
+    ScrollRequest,
     UpdateOperation,
 )
 
@@ -33,7 +38,6 @@ class QdrantEdgeStore:
     """Embedded Qdrant Edge store with dense and BM25 sparse vectors."""
 
     _instance: QdrantEdgeStore | None = None
-    _lock: bool = False
 
     def __new__(cls, shard_dir: str | None = None) -> QdrantEdgeStore:
         if cls._instance is None:
@@ -41,6 +45,7 @@ class QdrantEdgeStore:
             cls._instance.shard_dir = shard_dir or str(settings.qdrant_edge_dir)
             cls._instance._shard: EdgeShard | None = None
             cls._instance._embedding = get_embedding_model()
+            cls._instance._bm25 = Bm25(Bm25Config(language="english"))
         return cls._instance
 
     def _get_or_create_shard(self) -> EdgeShard:
@@ -59,29 +64,16 @@ class QdrantEdgeStore:
                         distance=Distance.Cosine,
                     )
                 },
+                sparse_vectors={
+                    SPARSE_VECTOR_NAME: EdgeSparseVectorParams(modifier=Modifier.Idf),
+                },
                 optimizers=EdgeOptimizersConfig(
                     default_segment_number=2,
                 ),
             )
             self._shard = EdgeShard.create(self.shard_dir, config)
-            self._ensure_sparse_vector()
 
         return self._shard
-
-    def _ensure_sparse_vector(self) -> None:
-        shard = self._shard
-        if shard is None:
-            return
-        try:
-            shard.update(
-                UpdateOperation.create_sparse_vector(
-                    vector_name=SPARSE_VECTOR_NAME,
-                    modifier=Modifier.Idf,
-                )
-            )
-            logger.info("Created sparse BM25 vector")
-        except Exception as exc:
-            logger.debug(f"Sparse vector may already exist: {exc}")
 
     def ingest_documents(
         self,
@@ -105,10 +97,14 @@ class QdrantEdgeStore:
             for chunk, emb in zip(batch, embeddings):
                 point_id = str(uuid.uuid4())
                 point_ids.append(point_id)
+                sparse_vec = self._bm25.embed_document(chunk["text"])
                 points.append(
                     Point(
                         id=point_id,
-                        vector={DENSE_VECTOR_NAME: emb.tolist()},
+                        vector={
+                            DENSE_VECTOR_NAME: emb.tolist(),
+                            SPARSE_VECTOR_NAME: sparse_vec,
+                        },
                         payload={
                             "text": chunk["text"],
                             **chunk.get("metadata", {}),
@@ -122,6 +118,31 @@ class QdrantEdgeStore:
         shard.optimize()
         return point_ids
 
+    def clear(self) -> int:
+        """Delete every indexed chunk and return the number removed."""
+        shard = self._get_or_create_shard()
+        point_ids = []
+        offset = None
+        while True:
+            records, next_offset = shard.scroll(
+                ScrollRequest(
+                    offset=offset,
+                    limit=256,
+                    with_payload=False,
+                    with_vector=False,
+                )
+            )
+            point_ids.extend(record.id for record in records)
+            if next_offset is None or not records:
+                break
+            offset = next_offset
+
+        if point_ids:
+            shard.update(UpdateOperation.delete_points(point_ids))
+            shard.optimize()
+        logger.info("Cleared %d knowledge-base chunks", len(point_ids))
+        return len(point_ids)
+
     def hybrid_search(
         self,
         query: str,
@@ -134,51 +155,103 @@ class QdrantEdgeStore:
 
         query_embedding = self._embedding.encode(query).tolist()[0]
 
-        # Dense search
+        retrieval_limit = max(top_k * 10, 100)
+
+        # Dense search keeps the user's natural wording for semantic matching.
         dense_results = shard.query(
             QueryRequest(
                 query=Query.Nearest(query_embedding, using=DENSE_VECTOR_NAME),
-                limit=top_k * 3,
+                limit=retrieval_limit,
                 with_payload=True,
                 with_vector=False,
                 filter=filter,
             )
         )
 
-        # Sparse BM25 search
-        sparse_results = shard.query(
-            QueryRequest(
-                query=Query.Nearest(query, using=SPARSE_VECTOR_NAME),
-                limit=top_k * 3,
-                with_payload=True,
-                with_vector=False,
-                filter=filter,
+        # Run sparse search over focused and punctuation-normalized variants.
+        # This matters for paper terminology such as "self-attention" vs
+        # "self attention", and avoids letting conversational filler dominate
+        # the lexical match.
+        sparse_results = []
+        for query_variant in self._query_variants(query):
+            sparse_query = self._bm25.embed_query(query_variant)
+            sparse_results.append(
+                shard.query(
+                    QueryRequest(
+                        query=Query.Nearest(sparse_query, using=SPARSE_VECTOR_NAME),
+                        limit=retrieval_limit,
+                        with_payload=True,
+                        with_vector=False,
+                        filter=filter,
+                    )
+                )
             )
-        )
 
-        return self._rrf_fusion(dense_results, sparse_results, top_k)
+        return self._rrf_fusion([dense_results, *sparse_results], top_k, query=query)
+
+    @staticmethod
+    def _query_variants(query: str) -> list[str]:
+        """Create lexical variants for technical terms and conversational queries."""
+        query = query.strip()
+        if not query:
+            return [query]
+
+        variants = [query]
+        spaced = re.sub(r"[-‐‑‒–—]", " ", query)
+        variants.append(spaced)
+
+        stop_words = {
+            "a", "about", "an", "and", "can", "explain", "how", "is", "me",
+            "of", "please", "tell", "the", "to", "what", "why",
+        }
+        focused = " ".join(
+            token for token in re.findall(r"[\w-]+", spaced.lower()) if token not in stop_words
+        )
+        if focused:
+            variants.append(focused)
+
+        for phrase in (
+            "self attention",
+            "multi head",
+            "dot product",
+            "feed forward",
+            "cross attention",
+        ):
+            if phrase in focused:
+                variants.append(focused.replace(phrase, phrase.replace(" ", "-")))
+
+        return list(dict.fromkeys(variants))
 
     @staticmethod
     def _rrf_fusion(
-        dense_results: Any,
-        sparse_results: Any,
+        result_sets: list[Any],
         top_k: int,
         k: int = 60,
+        query: str = "",
     ) -> list[dict[str, Any]]:
-        """Reciprocal Rank Fusion of dense and sparse results."""
+        """Fuse results while strongly preferring exact query-term evidence."""
         scores: dict[str, float] = {}
         payloads: dict[str, dict[str, Any]] = {}
+        query_terms = QdrantEdgeStore._focused_terms(query)
 
-        for rank, point in enumerate(dense_results):
-            pid = str(point.id)
-            scores[pid] = scores.get(pid, 0.0) + 1.0 / (k + rank + 1)
-            payloads[pid] = point.payload
+        for result_set in result_sets:
+            for rank, point in enumerate(result_set):
+                pid = str(point.id)
+                scores[pid] = scores.get(pid, 0.0) + 1.0 / (k + rank + 1)
+                if pid not in payloads:
+                    payloads[pid] = point.payload
 
-        for rank, point in enumerate(sparse_results):
-            pid = str(point.id)
-            scores[pid] = scores.get(pid, 0.0) + 1.0 / (k + rank + 1)
-            if pid not in payloads:
-                payloads[pid] = point.payload
+        # Dense similarity can rank author lists or references above the
+        # paragraph that actually defines a requested term. Add a deterministic
+        # evidence boost so "self attention" surfaces chunks containing both
+        # words, including source text written as "self-attention".
+        if query_terms:
+            for pid, payload in payloads.items():
+                text = re.sub(r"[-‐‑‒–—]", " ", payload.get("text", "").lower())
+                text_terms = set(re.findall(r"[\w]+", text))
+                matched = sum(term in text_terms for term in query_terms)
+                if matched:
+                    scores[pid] += 0.5 * matched / len(query_terms)
 
         sorted_ids = sorted(scores, key=scores.get, reverse=True)[:top_k]
         return [
@@ -190,6 +263,23 @@ class QdrantEdgeStore:
             }
             for pid in sorted_ids
         ]
+
+    @staticmethod
+    def _focused_terms(query: str) -> list[str]:
+        """Return meaningful query terms for exact evidence scoring."""
+        stop_words = {
+            "a", "about", "an", "and", "can", "explain", "how", "is", "me",
+            "of", "please", "tell", "the", "to", "what", "why",
+        }
+        return list(
+            dict.fromkeys(
+                token
+                for token in re.findall(
+                    r"[\w-]+", re.sub(r"[-‐‑‒–—]", " ", query.lower())
+                )
+                if token not in stop_words
+            )
+        )
 
     def close(self) -> None:
         if self._shard is not None:

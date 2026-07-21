@@ -20,6 +20,16 @@ def chunk_text(
     chunk_size = chunk_size or settings.chunk_size
     chunk_overlap = chunk_overlap or settings.chunk_overlap
 
+    # Normalize PDF line wrapping before splitting. Academic PDFs commonly
+    # insert newlines between words, which can otherwise hide terms from BM25.
+    text = " ".join(text.replace("\u00ad", "").split())
+    text = re.sub(
+        r"\b(self|multi|cross|scaled|dot|feed)\s*-\s*(attention|head|product|forward)\b",
+        r"\1-\2",
+        text,
+        flags=re.IGNORECASE,
+    )
+
     # Split into sentences
     sentences = re.split(r"(?<=[.!?।])\s+", text.strip())
     sentences = [s.strip() for s in sentences if s.strip()]
@@ -98,7 +108,9 @@ def ingest_text_documents(
 def ingest_pdf_document(path: str | Path, source_name: str | None = None) -> list[dict[str, Any]]:
     """Extract and chunk a PDF document for ingestion."""
     source_name = source_name or Path(path).name
-    blocks = extract_pdf_text(path, max_pages=10)
+    # Index the complete uploaded document. A hard ten-page cap silently drops
+    # sections from research papers and makes valid questions look unsupported.
+    blocks = extract_pdf_text(path)
     chunks = []
     for block in blocks:
         for chunk in chunk_text(block["text"]):
