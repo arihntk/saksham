@@ -109,7 +109,6 @@ export default function DoubtPanel() {
     <>
       <header className={panels.header}>
         <h1 className={panels.title}>Doubt solver</h1>
-        <p className={panels.desc}>Answers are grounded in your uploaded reference documents.</p>
       </header>
 
       {!backendOnline && (

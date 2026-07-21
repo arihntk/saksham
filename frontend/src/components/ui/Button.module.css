@@ -65,3 +65,16 @@
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .btn {
+    height: 44px;
+    font-size: 0.95rem;
+  }
+}

@@ -10,12 +10,6 @@
   letter-spacing: -0.01em;
 }
 
-.desc {
-  font-size: 0.95rem;
-  color: var(--text-muted);
-  max-width: 52ch;
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -118,4 +112,24 @@
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+@media (max-width: 480px) {
+  .title {
+    font-size: 1.25rem;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .actions > * {
+    width: 100%;
+  }
+
+  .input,
+  .textarea {
+    font-size: 1rem;
+    padding: var(--space-3);
+  }
 }

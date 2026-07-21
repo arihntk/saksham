@@ -8,7 +8,6 @@ import styles from "./Sidebar.module.css";
 interface NavItem {
   key: TabKey;
   label: string;
-  hint: string;
   icon: ReactNode;
 }
 
@@ -16,7 +15,6 @@ const NAV: NavItem[] = [
   {
     key: "video",
     label: "Video dubbing",
-    hint: "Translate & dub lectures",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <rect x="2" y="4" width="20" height="16" rx="2" />
@@ -27,7 +25,6 @@ const NAV: NavItem[] = [
   {
     key: "doubt",
     label: "Doubt solver",
-    hint: "Ask from your documents",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -39,7 +36,6 @@ const NAV: NavItem[] = [
   {
     key: "study",
     label: "Study material",
-    hint: "Bilingual PDF conversion",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
@@ -72,10 +68,7 @@ export default function Sidebar({ active, onSelect }: SidebarProps) {
             onClick={() => onSelect(item.key)}
           >
             <span className={styles.icon}>{item.icon}</span>
-            <span className={styles.itemText}>
-              <span className={styles.itemLabel}>{item.label}</span>
-              <span className={styles.itemHint}>{item.hint}</span>
-            </span>
+            <span className={styles.itemLabel}>{item.label}</span>
           </button>
         ))}
       </nav>

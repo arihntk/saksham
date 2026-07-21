@@ -69,19 +69,9 @@
   height: 18px;
 }
 
-.itemText {
-  display: flex;
-  flex-direction: column;
-}
-
 .itemLabel {
   font-size: 0.9rem;
   font-weight: 600;
-}
-
-.itemHint {
-  font-size: 0.75rem;
-  color: var(--text-faint);
 }
 
 .footer {
@@ -112,15 +102,13 @@
   .nav {
     flex-direction: row;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .item {
     flex: 1;
-    min-width: 140px;
-  }
-
-  .itemHint {
-    display: none;
+    min-width: 120px;
+    min-height: 44px;
   }
 
   .footer {

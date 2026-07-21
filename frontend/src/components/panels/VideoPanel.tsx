@@ -62,9 +62,6 @@ export default function VideoPanel() {
     <>
       <header className={panels.header}>
         <h1 className={panels.title}>Video dubbing</h1>
-        <p className={panels.desc}>
-          Transcribe, translate, and dub a lecture into the selected language.
-        </p>
       </header>
 
       {!backendOnline && (

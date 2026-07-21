@@ -54,9 +54,6 @@ export default function StudyPanel() {
     <>
       <header className={panels.header}>
         <h1 className={panels.title}>Study material</h1>
-        <p className={panels.desc}>
-          Convert PDF pages into a bilingual original + translation document.
-        </p>
       </header>
 
       {!backendOnline && (
