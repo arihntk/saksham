@@ -29,10 +29,10 @@ class Settings(BaseSettings):
     models_dir: Path = project_root / "models"
     prompts_dir: Path = project_root / "src" / "saksham" / "prompts"
 
-    # LLM providers
-    nvidia_api_key: str = ""
-    nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
+    # Google AI Studio (3 rotating keys)
     google_ai_studio_api_key: str = ""
+    google_ai_studio_api_key_2: str = ""
+    google_ai_studio_api_key_3: str = ""
     google_ai_studio_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
     # Local LiteRT-LM (runs on its own port, separate from the API server)

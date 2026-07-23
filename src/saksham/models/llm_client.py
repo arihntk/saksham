@@ -82,7 +82,7 @@ class OpenAICompatibleProvider(LLMProvider):
         api_key: str,
         base_url: str,
         default_model: str,
-        timeout: float = 45.0,
+        timeout: float = 15.0,
     ) -> None:
         super().__init__(name)
         self.api_key = api_key
@@ -124,7 +124,7 @@ class OpenAICompatibleProvider(LLMProvider):
             self.mark_success()
             return LLMResponse(
                 text=text,
-                provider=self.name,
+                provider="google-ai-studio",
                 model=model,
                 usage=response.usage.model_dump() if response.usage else None,
             )
@@ -227,32 +227,27 @@ class LocalLiteRTProvider(LLMProvider):
 
 
 class RotatingLLMClient:
-    """Rotates between cloud providers and falls back to local LiteRT-LM."""
+    """Rotates between Google AI Studio API keys and falls back to local LiteRT-LM."""
 
     def __init__(self) -> None:
         self.providers: list[LLMProvider] = []
 
-        # NVIDIA Gemma 4 31B
-        if settings.nvidia_api_key:
-            self.providers.append(
-                OpenAICompatibleProvider(
-                    name="nvidia",
-                    api_key=settings.nvidia_api_key,
-                    base_url=settings.nvidia_base_url,
-                    default_model="google/gemma-4-31b-it",
+        # Google AI Studio (3 rotating keys for reliability and rate-limit spreading)
+        google_keys = [
+            (settings.google_ai_studio_api_key, "google-ai-studio-1"),
+            (settings.google_ai_studio_api_key_2, "google-ai-studio-2"),
+            (settings.google_ai_studio_api_key_3, "google-ai-studio-3"),
+        ]
+        for key, internal_name in google_keys:
+            if key:
+                self.providers.append(
+                    OpenAICompatibleProvider(
+                        name=internal_name,
+                        api_key=key,
+                        base_url=settings.google_ai_studio_base_url,
+                        default_model="gemma-4-31b-it",
+                    )
                 )
-            )
-
-        # Google AI Studio
-        if settings.google_ai_studio_api_key:
-            self.providers.append(
-                OpenAICompatibleProvider(
-                    name="google-ai-studio",
-                    api_key=settings.google_ai_studio_api_key,
-                    base_url=settings.google_ai_studio_base_url,
-                    default_model="gemma-4-31b-it",
-                )
-            )
 
         # Local LiteRT-LM
         self.local_provider = LocalLiteRTProvider(
