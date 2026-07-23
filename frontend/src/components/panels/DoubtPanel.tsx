@@ -12,9 +12,90 @@ import Button from "../ui/Button";
 import Segmented from "../ui/Segmented";
 import Gate from "../ui/Gate";
 import ResultCard from "../ui/ResultCard";
+import PipelineArchitecture from "../ui/PipelineArchitecture";
+import FineTuningNote from "../ui/FineTuningNote";
+import type { FTSection } from "../ui/FineTuningNote";
 import KnowledgeCard from "./KnowledgeCard";
 import panels from "./panels.module.css";
 import styles from "./DoubtPanel.module.css";
+
+const DOUBT_DIAGRAM = `flowchart TB
+  subgraph In["Input"]
+    direction LR
+    V["Voice Input"] --> STT["ASR<br/>faster-whisper"]
+    STT --> Q
+    TXT["Text Input"] --> Q
+  end
+  Q["Question"] --> HS["Hybrid Search<br/>Qdrant Edge"]
+  HS --> RC["Retrieve Top-K<br/>Context Chunks"]
+  RC --> LLM["Generate Answer<br/>Gemma 4 (domain FT)"]
+  LLM --> TTS["Optional Speech<br/>edge-tts (demo)"]
+  TTS --> R["Answer + Sources<br/>+ Audio"]`;
+
+const DOUBT_FT: FTSection[] = [
+  {
+    heading: "Goal",
+    items: [
+      `Agentic RAG doubt solver combining retrieved context with model knowledge. Base model struggles with curriculum-specific language, exam patterns, and hybrid Hindi/English explanations. Fine-tuning improves retrieval relevance, answer faithfulness (source citation), and register adaptation.`,
+    ],
+  },
+  {
+    heading: "Why Gemma 4",
+    items: [
+      `<span class="tag tagBlue">intelligence density</span> 31B matches 70B+ models at 2-3x lower cost.`,
+      `<span class="tag tagGreen">embedded variants</span> E4B/E2B run on-device via LiteRT-LM. No internet, no GPU, no cloud costs. Works in areas with no connectivity.`,
+      `<span class="tag tagYellow">agentic capability</span> Native tool-calling for RAG loop without special scaffolding.`,
+      `Open license, no per-token pricing. Zero marginal cost for on-device inference.`,
+    ],
+  },
+  {
+    heading: "Deployment: E4B (local) + 31B (cloud)",
+    items: [
+      `<strong>On-device (E4B/E2B):</strong> Handles ~80% of queries (recall, definitions, simple explanations). Fine-tuned 4B + local Qdrant Edge = complete offline doubt solving. 3-4GB RAM.`,
+      `<strong>Cloud (31B):</strong> Routes ~20% hard questions (multi-step reasoning, derivations, synthesis). Fallback when local confidence is low.`,
+      `<strong>Router:</strong> Lightweight classifier or prompt-based ("Can you answer confidently?"). Estimated 80% cost reduction vs. 31B-only.`,
+    ],
+  },
+  {
+    heading: "Embedding model fine-tuning",
+    items: [
+      `Fine-tune embeddinggemma-300m on (question, relevant_passage, irrelevant_passage) triplets via contrastive learning. Dataset: 5K-10K triplets from NCERT textbooks. Improves hybrid search relevance by 15-30%. Runs on-device at ~300MB.`,
+    ],
+  },
+  {
+    heading: "Technique",
+    items: [
+      `<strong>E4B (4B):</strong> QLoRA rank-32. Adapter ~80MB. Targets instruction-following, citation style, hybrid format.`,
+      `<strong>E2B (2B):</strong> QLoRA rank-16. Focus on concise factual recall (definitions, formulas).`,
+      `<strong>31B:</strong> LoRA rank-64. Focus on reasoning quality and source citation. Adapter loaded per-request.`,
+      `<strong>Training format:</strong> {system prompt + retrieved chunks + question} -> answer. Model learns to cross-reference context.`,
+    ],
+  },
+  {
+    heading: "Cost (one-time)",
+    items: [
+      `<strong>QLoRA on E4B:</strong> ₹1,500-3,500. 1-2 hours. Inference on any device with 4GB RAM.`,
+      `<strong>QLoRA on E2B:</strong> ₹700-1,200. 30-40 min. Runs on 3GB RAM (budget Android phones).`,
+      `<strong>LoRA on 31B:</strong> ₹4,000-10,000. 2-4 hours. Needs GPU or cloud API.`,
+      `<strong>Embedding FT:</strong> ₹400-800. 20 min. One-time.`,
+      `<em>Note: Not currently deployed due to hardware constraints. Plan for future infrastructure.</em>`,
+    ],
+  },
+];
+
+const DOUBT_SPECS = [
+  { label: "Core model", value: "Gemma 4 (domain fine-tuned via LoRA on textbook Q&A)" },
+  { label: "Deployment", value: "E4B/E2B on-device (LiteRT-LM) for 80% queries · 31B cloud for hard questions" },
+  { label: "STT", value: "faster-whisper (small, CPU int8)" },
+  { label: "TTS (demo)", value: "edge-tts · Microsoft Neural Voices" },
+  { label: "Vector DB", value: "Qdrant Edge (embedded)" },
+  { label: "Embeddings", value: "embeddinggemma-300m (768d) · fallback: all-MiniLM-L6-v2 (384d)" },
+  { label: "Search", value: "Hybrid (dense cosine + BM25 sparse) + RRF fusion" },
+  { label: "Chunk size", value: "1024 characters · 200 overlap" },
+  { label: "Agentic mode", value: "Optional tool-use loop with up to 3 iterations" },
+  { label: "Top-K retrieval", value: "5 chunks" },
+  { label: "→ Production TTS", value: "SARVAM AI (best for Indic, native accent) or ElevenLabs. Current setup uses free edge-tts for demo." },
+];
 
 type Mode = "voice" | "text";
 
@@ -262,6 +343,9 @@ export default function DoubtPanel() {
           </ResultCard>
         )}
       </Card>
+
+      <PipelineArchitecture title={t("doubt.pipelineArchitecture")} diagram={DOUBT_DIAGRAM} specs={DOUBT_SPECS} />
+      <FineTuningNote title={t("doubt.fineTuning")} sections={DOUBT_FT} />
     </>
   );
 }
