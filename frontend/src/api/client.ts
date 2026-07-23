@@ -122,16 +122,24 @@ export function videoDownloadUrl(jobId: string): string {
 export async function convertStudyPdf(
   file: File,
   language: Language,
-  maxPages: number,
   jobId?: string,
 ): Promise<StudyResponse> {
   const form = new FormData();
   form.append("pdf", file);
   form.append("language", language);
-  form.append("max_pages", String(maxPages));
+  form.append("max_pages", "2");
   if (jobId) form.append("job_id", jobId);
   const res = await fetch(`${API_BASE}/study/convert`, { method: "POST", body: form });
   return parseJson<StudyResponse>(res, "Conversion failed");
+}
+
+export function pdfBase64ToBlobUrl(pdfBase64: string): string {
+  const binary = atob(pdfBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
 }
 
 export async function getDoubtProgress(

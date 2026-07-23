@@ -72,7 +72,7 @@ export interface ProgressResponse {
 }
 
 export interface StudyResponse {
-  html: string;
+  pdf_base64: string;
   pages_processed: number;
   translated_count: number;
   failed_count: number;

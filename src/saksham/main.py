@@ -13,16 +13,16 @@ from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from saksham.agents.doubt_agent import solve_doubt
 from saksham.audio.asr import transcribe_audio_bytes
 from saksham.audio.tts import text_to_speech_bytes
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
-from saksham.pipelines.study_material import convert_pdf_to_hybrid_html
-from saksham.pipelines.video_pipeline import job_progress, process_video_lecture
 from saksham.pipelines.progress import get_progress as get_shared_progress
+from saksham.pipelines.study_material import convert_pdf_to_translated_pdf
+from saksham.pipelines.video_pipeline import job_progress, process_video_lecture
 from saksham.rag.document_ingest import ingest_pdf_document, ingest_text_documents
 from saksham.rag.qdrant_store import get_store
 from saksham.utils.text import clean_for_speech, clean_reasoning_tokens
@@ -244,11 +244,10 @@ async def video_download(job_id: str) -> FileResponse:
 async def study_convert(
     pdf: UploadFile = File(...),
     language: str = Form("hi"),
-    max_pages: int = Form(2),
     prefer_local: bool = Form(False),
     job_id: str = Form(""),
 ) -> JSONResponse:
-    """Convert uploaded PDF to hybrid HTML."""
+    """Convert uploaded PDF to translated PDF preserving images."""
     if language not in settings.supported_languages:
         raise HTTPException(status_code=400, detail="Unsupported language")
 
@@ -256,17 +255,17 @@ async def study_convert(
     with open(upload_path, "wb") as f:
         shutil.copyfileobj(pdf.file, f)
 
-    result = await convert_pdf_to_hybrid_html(
+    result = await convert_pdf_to_translated_pdf(
         pdf_path=upload_path,
         language=language,
-        max_pages=max_pages,
+        max_pages=2,
         prefer_local=prefer_local,
         job_id=job_id or None,
     )
 
     return JSONResponse(
         content={
-            "html": result["html"],
+            "pdf_base64": result["pdf_base64"],
             "pages_processed": result["pages_processed"],
             "translated_count": result.get("translated_count", 0),
             "failed_count": result.get("failed_count", 0),
