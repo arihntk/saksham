@@ -48,13 +48,13 @@ const VIDEO_SPECS = [
 
 const VIDEO_FT: FTSection[] = [
   {
-    heading: "Goal",
+    heading: "Goal", headingKey: "video.fineTuning.goal",
     items: [
       `Foreign educational video lectures dubbed to Hindi/Telugu/Bengali with English technical terms preserved and explained. Fine-tuning improves domain vocabulary retention and hybrid style consistency.`,
     ],
   },
   {
-    heading: "Why Gemma 4",
+    heading: "Why Gemma 4", headingKey: "video.fineTuning.whyGemma",
     items: [
       `<span class="tag tagBlue">intelligence density</span> 31B matches 70B+ models on reasoning but is smaller to run and fine-tune.`,
       `<span class="tag tagGreen">embedded variants</span> E4B (4B) and E2B (2B) run on-device via LiteRT-LM, no GPU or cloud required.`,
@@ -63,7 +63,7 @@ const VIDEO_FT: FTSection[] = [
     ],
   },
   {
-    heading: "Technique: LoRA / QLoRA",
+    heading: "Technique: LoRA / QLoRA", headingKey: "video.fineTuning.technique",
     items: [
       `<strong>LoRA:</strong> rank-16 to rank-64 adapter on attention layers. Frozen base model. Adapter ~50-200MB. Preserves base capabilities while adapting to domain.`,
       `<strong>QLoRA:</strong> 4-bit quantized base. Enables 31B fine-tuning on a single RTX 4090 (24GB). Quality loss ~1-2%.`,
@@ -71,7 +71,7 @@ const VIDEO_FT: FTSection[] = [
     ],
   },
   {
-    heading: "Datasets",
+    heading: "Datasets", headingKey: "video.fineTuning.datasets",
     items: [
       `<strong>Primary:</strong> Educational YouTube transcripts (NPTEL, MIT OCW, Khan Academy) paired with Hindi/Telugu/Bengali translations. Target 10K-50K segments.`,
       `<strong>Synthetic:</strong> Base Gemma 4 generates hybrid translations of textbook sections, filtered by confidence.`,
@@ -79,7 +79,7 @@ const VIDEO_FT: FTSection[] = [
     ],
   },
   {
-    heading: "Cost (one-time)",
+    heading: "Cost (one-time)", headingKey: "video.fineTuning.cost",
     items: [
       `<strong>LoRA on 31B:</strong> ₹4,000-10,000 on A100 spot. 2-4 hours.`,
       `<strong>QLoRA on 31B:</strong> ₹2,500-5,000 on RTX 4090. 4-6 hours.`,
@@ -257,7 +257,7 @@ export default function VideoPanel() {
       </Card>
 
       <PipelineArchitecture title={t("video.pipelineDetails")} diagram={VIDEO_DIAGRAM} specs={VIDEO_SPECS} />
-      <FineTuningNote title={t("video.fineTuning")} sections={VIDEO_FT} />
+      <FineTuningNote title={t("video.fineTuning")} sections={VIDEO_FT} t={t} />
     </>
   );
 }
