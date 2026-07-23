@@ -30,8 +30,7 @@ export default function KnowledgeCard() {
     setBusy(true);
     try {
       const data = await ingestPdf(file, true);
-      const cleared = data.cleared_chunks ? t("knowledge.replaced", { n: data.cleared_chunks }) : "";
-      toast(`${cleared}${t("knowledge.indexedChunks", { n: data.ingested_chunks })}`, "success");
+      toast(t("knowledge.indexedChunks", { n: data.ingested_chunks }), "success");
       await refreshKnowledge();
     } catch (err) {
       toast(err instanceof Error ? err.message : t("knowledge.indexingFailed"), "error");
@@ -60,7 +59,7 @@ export default function KnowledgeCard() {
       />
 
       <Button variant="secondary" onClick={handleIngest} loading={busy} disabled={!backendOnline}>
-        {t("knowledge.replaceIndex")}
+        {t("knowledge.indexPdf")}
       </Button>
     </Card>
   );
