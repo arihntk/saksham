@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { dubUpload, dubYouTube, getVideoProgress } from "../api/client";
-import type { Language, VideoResponse } from "../lib/types";
+import type { Language, ProgressDetail, VideoResponse } from "../lib/types";
 
 type Phase = "idle" | "running" | "done" | "error";
 
@@ -29,6 +29,7 @@ export function useVideoJob() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [percent, setPercent] = useState(0);
   const [stageKey, setStageKey] = useState("starting");
+  const [detail, setDetail] = useState<ProgressDetail>({});
   const [result, setResult] = useState<VideoResponse | null>(null);
   const [error, setError] = useState("");
   const timer = useRef<number | null>(null);
@@ -46,6 +47,7 @@ export function useVideoJob() {
       setPhase("running");
       setPercent(5);
       setStageKey("starting");
+      setDetail({});
       setResult(null);
       setError("");
 
@@ -57,6 +59,9 @@ export function useVideoJob() {
           if (pct !== undefined) {
             setStageKey(progress.stage);
             setPercent(pct);
+          }
+          if (progress.detail && Object.keys(progress.detail).length > 0) {
+            setDetail(progress.detail);
           }
         } catch {
           /* progress polling is best-effort */
@@ -82,5 +87,5 @@ export function useVideoJob() {
     [stopPolling],
   );
 
-  return { phase, percent, stageKey, result, error, start };
+  return { phase, percent, stageKey, detail, result, error, start };
 }

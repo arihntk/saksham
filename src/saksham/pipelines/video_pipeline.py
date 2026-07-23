@@ -14,12 +14,13 @@ from saksham.audio.asr import transcribe_audio
 from saksham.audio.tts import text_to_speech
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
-from saksham.utils.text import clean_for_speech, clean_reasoning_tokens, strip_parentheticals
+from saksham.utils.text import clean_for_speech, clean_reasoning_tokens, strip_markdown, strip_parentheticals
 
 logger = logging.getLogger(__name__)
 
 # In-memory progress store keyed by job_id for frontend polling.
-job_progress: dict[str, str] = {}
+# Each value is {"stage": str, "detail": dict} with rich metadata.
+job_progress: dict[str, dict[str, Any]] = {}
 
 
 def _load_translate_prompt() -> str:
@@ -278,11 +279,15 @@ async def create_dubbed_video(
         key=lambda c: c["start"],
     )
 
-    # Hard boundary: a clip may extend into the gap before the next segment
-    # but must never overlap the next clip's start time.
+    # Dynamic boundary: a clip gets at minimum its gap before the next segment,
+    # but can extend up to 2× the gap if its speech at max tempo needs more room.
+    # This prevents long translations from being abruptly cut off while bounding
+    # overlap so the amix filter never garbles more than one slot-width ahead.
     for i, clip in enumerate(clips):
         next_start = clips[i + 1]["start"] if i + 1 < len(clips) else source_duration
-        clip["hard_limit"] = max(0.0, next_start - clip["start"])
+        gap = next_start - clip["start"]
+        speech = clip["source_duration"] / MAX_DUB_TEMPO
+        clip["hard_limit"] = min(max(gap, speech), gap * 2)
 
     if tts_path is None:
         tts_path = output_path.with_suffix(".mp3")
@@ -462,7 +467,7 @@ async def _create_timed_srt(
     lines = []
     subtitle_index = 0
     for segment in segments:
-        sentence = clean_reasoning_tokens(str(segment.get("text", "")).strip())
+        sentence = strip_markdown(clean_reasoning_tokens(str(segment.get("text", "")).strip()))
         start = max(0.0, min(float(segment.get("start", 0.0)), duration))
         end = max(start, min(float(segment.get("end", duration)), duration))
         if not sentence or end <= start:
@@ -506,8 +511,8 @@ async def process_video_lecture(
     job_dir = output_dir / f"video_job_{job_id}"
     job_dir.mkdir(parents=True, exist_ok=True)
 
-    def _progress(stage: str) -> None:
-        job_progress[job_id] = stage
+    def _progress(stage: str, **detail: Any) -> None:
+        job_progress[job_id] = {"stage": stage, "detail": detail}
 
     # Step 1: obtain video
     _progress("downloading" if is_youtube else "preparing")
@@ -526,10 +531,20 @@ async def process_video_lecture(
     transcription = await asyncio.to_thread(transcribe_audio, audio_path)
     original_text = transcription["text"]
     video_duration = await probe_duration(video_path)
+    detected_lang = transcription.get("language", "")
+    lang_prob = transcription.get("language_probability", 0.0)
+    segment_count = len(transcription.get("segments", []))
+    _progress(
+        "transcribing",
+        detected_language=detected_lang,
+        language_probability=round(lang_prob, 3),
+        segments=segment_count,
+        duration=round(video_duration, 1),
+    )
 
     # Step 4: translate each ASR segment so the translated speech has source
     # timestamps to follow. The full text is still returned for the UI.
-    _progress("translating")
+    _progress("translating", segments=segment_count, target=language_name)
     translated_segments = await translate_segments(
         transcription.get("segments", []),
         language,
@@ -547,7 +562,14 @@ async def process_video_lecture(
         )
 
     # Step 5: dub
-    _progress("generating_speech")
+    from saksham.audio.tts import get_voice_for_language
+
+    tts_voice = get_voice_for_language(language)
+    _progress(
+        "generating_speech",
+        segments=len(translated_segments),
+        voice=tts_voice,
+    )
     output_video = job_dir / f"dubbed_{language}.mp4"
     result = await create_dubbed_video(
         video_path,
@@ -558,6 +580,9 @@ async def process_video_lecture(
         video_duration=video_duration,
     )
 
+    # Step 6: final merge done inside create_dubbed_video
+    _progress("merging_video", segment_count=result.get("segment_count", 0))
+
     job_progress.pop(job_id, None)
 
     return {
@@ -566,6 +591,9 @@ async def process_video_lecture(
         "translated_text": translated_text,
         "translated_segments": translated_segments,
         "language": language,
+        "detected_language": detected_lang,
+        "language_probability": round(lang_prob, 3),
+        "tts_voice": tts_voice,
         **result,
     }
 

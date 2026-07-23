@@ -44,6 +44,16 @@ def strip_parentheticals(text: str) -> str:
     return PAREN_RE.sub("", text).strip()
 
 
+def strip_markdown(text: str) -> str:
+    """Remove markdown formatting markers, keeping plain text for subtitles."""
+    text = BOLD_RE.sub(r"\1", text)
+    text = ITALIC_RE.sub(r"\1", text)
+    text = CODE_RE.sub(r"\1", text)
+    text = HEADING_RE.sub("", text)
+    text = LIST_MARKER_RE.sub(r"\1", text)
+    return text.strip()
+
+
 def _latex_to_spoken(expr: str) -> str:
     """Convert a LaTeX expression to an approximate spoken form."""
     expr = expr.strip()
