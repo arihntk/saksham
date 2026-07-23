@@ -37,13 +37,13 @@ const STUDY_SPECS = [
 
 const STUDY_FT: FTSection[] = [
   {
-    heading: "Goal",
+    heading: "Goal", headingKey: "study.fineTuning.goal",
     items: [
       `Replace English textbook text blocks with hybrid English+regional language translations in PDF, preserving images, tables, and layout. Fine-tuning improves consistency across pages, technical term handling, and format preservation (LaTeX, code blocks, lists).`,
     ],
   },
   {
-    heading: "Why Gemma 4",
+    heading: "Why Gemma 4", headingKey: "study.fineTuning.whyGemma",
     items: [
       `<span class="tag tagBlue">context window</span> 32K tokens for translating long textbook sections in a single pass.`,
       `<span class="tag tagGreen">instruction adherence</span> Follows hybrid style ("keep English terms, explain in Hindi") without mode collapse.`,
@@ -51,7 +51,7 @@ const STUDY_FT: FTSection[] = [
     ],
   },
   {
-    heading: "Technique",
+    heading: "Technique", headingKey: "study.fineTuning.technique",
     items: [
       `<strong>LoRA on 31B:</strong> rank-32 adapter on translation and formatting heads. Dataset: 5K-15K section pairs. Best quality, needs cloud GPU.`,
       `<strong>QLoRA on E4B:</strong> Ideal balance. Fine-tune on textbook data, run on-device with LiteRT-LM. Adapter ~50MB.`,
@@ -59,7 +59,7 @@ const STUDY_FT: FTSection[] = [
     ],
   },
   {
-    heading: "Datasets",
+    heading: "Datasets", headingKey: "study.fineTuning.datasets",
     items: [
       `<strong>NCERT textbooks:</strong> Free parallel English textbooks for K-12 science/math. ~50 books x 200 pages.`,
       `<strong>OpenStax + translations:</strong> College open textbooks with community Hindi/Telugu/Bengali translations.`,
@@ -67,7 +67,7 @@ const STUDY_FT: FTSection[] = [
     ],
   },
   {
-    heading: "Cost (one-time)",
+    heading: "Cost (one-time)", headingKey: "study.fineTuning.cost",
     items: [
       `<strong>LoRA on 31B:</strong> ₹4,000-8,500. 2-3 hours on A100.`,
       `<strong>QLoRA on E4B:</strong> ₹1,200-2,500. 1 hour. Runs on-device.`,
@@ -205,7 +205,7 @@ export default function StudyPanel() {
       </Card>
 
       <PipelineArchitecture title={t("study.pipelineArchitecture")} diagram={STUDY_DIAGRAM} specs={STUDY_SPECS} />
-      <FineTuningNote title={t("study.fineTuning")} sections={STUDY_FT} />
+      <FineTuningNote title={t("study.fineTuning")} sections={STUDY_FT} t={t} />
     </>
   );
 }

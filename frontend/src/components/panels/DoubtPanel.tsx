@@ -34,13 +34,13 @@ const DOUBT_DIAGRAM = `flowchart TB
 
 const DOUBT_FT: FTSection[] = [
   {
-    heading: "Goal",
+    heading: "Goal", headingKey: "doubt.fineTuning.goal",
     items: [
       `Agentic RAG doubt solver combining retrieved context with model knowledge. Base model struggles with curriculum-specific language, exam patterns, and hybrid Hindi/English explanations. Fine-tuning improves retrieval relevance, answer faithfulness (source citation), and register adaptation.`,
     ],
   },
   {
-    heading: "Why Gemma 4",
+    heading: "Why Gemma 4", headingKey: "doubt.fineTuning.whyGemma",
     items: [
       `<span class="tag tagBlue">intelligence density</span> 31B matches 70B+ models at 2-3x lower cost.`,
       `<span class="tag tagGreen">embedded variants</span> E4B/E2B run on-device via LiteRT-LM. No internet, no GPU, no cloud costs. Works in areas with no connectivity.`,
@@ -49,7 +49,7 @@ const DOUBT_FT: FTSection[] = [
     ],
   },
   {
-    heading: "Deployment: E4B (local) + 31B (cloud)",
+    heading: "Deployment: E4B (local) + 31B (cloud)", headingKey: "doubt.fineTuning.deployment",
     items: [
       `<strong>On-device (E4B/E2B):</strong> Handles ~80% of queries (recall, definitions, simple explanations). Fine-tuned 4B + local Qdrant Edge = complete offline doubt solving. 3-4GB RAM.`,
       `<strong>Cloud (31B):</strong> Routes ~20% hard questions (multi-step reasoning, derivations, synthesis). Fallback when local confidence is low.`,
@@ -57,13 +57,13 @@ const DOUBT_FT: FTSection[] = [
     ],
   },
   {
-    heading: "Embedding model fine-tuning",
+    heading: "Embedding model fine-tuning", headingKey: "doubt.fineTuning.embeddings",
     items: [
       `Fine-tune embeddinggemma-300m on (question, relevant_passage, irrelevant_passage) triplets via contrastive learning. Dataset: 5K-10K triplets from NCERT textbooks. Improves hybrid search relevance by 15-30%. Runs on-device at ~300MB.`,
     ],
   },
   {
-    heading: "Technique",
+    heading: "Technique", headingKey: "doubt.fineTuning.technique",
     items: [
       `<strong>E4B (4B):</strong> QLoRA rank-32. Adapter ~80MB. Targets instruction-following, citation style, hybrid format.`,
       `<strong>E2B (2B):</strong> QLoRA rank-16. Focus on concise factual recall (definitions, formulas).`,
@@ -72,7 +72,7 @@ const DOUBT_FT: FTSection[] = [
     ],
   },
   {
-    heading: "Cost (one-time)",
+    heading: "Cost (one-time)", headingKey: "doubt.fineTuning.cost",
     items: [
       `<strong>QLoRA on E4B:</strong> ₹1,500-3,500. 1-2 hours. Inference on any device with 4GB RAM.`,
       `<strong>QLoRA on E2B:</strong> ₹700-1,200. 30-40 min. Runs on 3GB RAM (budget Android phones).`,
@@ -345,7 +345,7 @@ export default function DoubtPanel() {
       </Card>
 
       <PipelineArchitecture title={t("doubt.pipelineArchitecture")} diagram={DOUBT_DIAGRAM} specs={DOUBT_SPECS} />
-      <FineTuningNote title={t("doubt.fineTuning")} sections={DOUBT_FT} />
+      <FineTuningNote title={t("doubt.fineTuning")} sections={DOUBT_FT} t={t} />
     </>
   );
 }
