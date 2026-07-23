@@ -28,6 +28,7 @@ apt-get install -y \
     python3-pip \
     python3-venv \
     libsndfile1 \
+    fonts-noto \
     caddy
 
 # Install uv
