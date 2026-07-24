@@ -29,7 +29,7 @@ const DOUBT_DIAGRAM = `flowchart TB
   Q["Question"] --> HS["Hybrid Search<br/>Qdrant Edge"]
   HS --> RC["Retrieve Top-K<br/>Context Chunks"]
   RC --> LLM["Generate Answer<br/>Gemma 4 (domain FT)"]
-  LLM --> TTS["Optional Speech<br/>ElevenLabs + edge-tts"]
+  LLM --> TTS["Optional Speech<br/>edge-tts"]
   TTS --> R["Answer + Sources<br/>+ Audio"]`;
 
 const DOUBT_FT: FTSection[] = [
@@ -87,14 +87,14 @@ const DOUBT_SPECS = [
   { label: "Core model", value: "Gemma 4 (domain fine-tuned via LoRA on textbook Q&A)" },
   { label: "Deployment", value: "E4B/E2B on-device (LiteRT-LM) for 80% queries · 31B cloud for hard questions" },
   { label: "STT", value: "faster-whisper (small, CPU int8)" },
-  { label: "TTS", value: "ElevenLabs (primary) · edge-tts Microsoft (fallback)" },
+  { label: "TTS", value: "edge-tts · Microsoft Neural Voices" },
   { label: "Vector DB", value: "Qdrant Edge (embedded)" },
   { label: "Embeddings", value: "embeddinggemma-300m (768d) · fallback: all-MiniLM-L6-v2 (384d)" },
   { label: "Search", value: "Hybrid (dense cosine + BM25 sparse) + RRF fusion" },
   { label: "Chunk size", value: "1024 characters · 200 overlap" },
   { label: "Agentic mode", value: "Optional tool-use loop with up to 3 iterations" },
   { label: "Top-K retrieval", value: "5 chunks" },
-  { label: "→ Production TTS", value: "SARVAM AI (best for Indic, native accent). Current setup uses ElevenLabs free tier with edge-tts fallback." },
+  { label: "→ Production TTS", value: "SARVAM AI (best for Indic, native accent). Current setup uses free edge-tts for demo." },
 ];
 
 type Mode = "voice" | "text";

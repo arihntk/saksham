@@ -49,12 +49,9 @@ class Settings(BaseSettings):
     fallback_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
     # ASR
-    whisper_model_size: str = "small"  # tiny/base/small/medium/large-v3
+    whisper_model_size: str = "tiny"  # tiny/base/small/medium/large-v3
 
-    # ElevenLabs (primary TTS, falls back to edge-tts on rate limit)
-    elevenlabs_api_key: str = ""
-
-    # TTS voices (edge-tts fallback)
+    # TTS voices
     tts_voices: dict = {
         "hi": "hi-IN-MadhurNeural",
         "te": "te-IN-MohanNeural",

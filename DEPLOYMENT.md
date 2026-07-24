@@ -1,37 +1,55 @@
 # Saksham Deployment Guide
 
-**Target:** Azure Linux VM + systemd + Caddy + DuckDNS
+**Architecture:** Backend on Azure VM (systemd + Caddy) · Frontend on Cloudflare Pages
+
+---
+
+## Prerequisites
+
+- Azure free account
+- Cloudflare account
+- DuckDNS token
+- API keys (Google AI Studio x3, Hugging Face)
 
 ---
 
 ## 1. Create the Azure VM
 
-Go to [portal.azure.com](https://portal.azure.com) → **Virtual machines** → **Create** → **Azure virtual machine**.
+[portal.azure.com](https://portal.azure.com) → **Virtual machines** → **Create** → **Azure virtual machine**
 
 | Setting | Value |
 |---|---|
 | Resource group | Create new → `saksham-rg` |
 | VM name | `saksham-vm` |
 | Image | **Ubuntu Server 24.04 LTS** |
-| Size | **Standard_B2s** (2 vCPU, 4 GB RAM) |
+| Size | **Standard_B2ats_v2** (2 vCPU, 1 GiB RAM) — free tier eligible |
 | Auth | **SSH public key** |
 | Inbound ports | SSH (22), HTTP (80), HTTPS (443) |
 
-### SSH key
+> **RAM note:** 1 GiB is tight. The app uses `tiny` Whisper model and cloud LLM only (no local LiteRT-LM). Video dubbing is capped at 60s. Expect ~500 MB free after OS + services.
+
+Generate a key if needed:
 
 ```bash
 ssh-keygen -t ed25519 -C "saksham" -f ~/.ssh/saksham_azure
 cat ~/.ssh/saksham_azure.pub  # paste into Azure portal
 ```
 
-Create the VM, then note its **Public IP** from the Overview page.
+Note the **Public IP** from the Overview page after creation.
 
 ---
 
-## 2. SSH in & run setup
+## 2. Set up DuckDNS
+
+1. Go to [duckdns.org](https://duckdns.org), sign in, create a subdomain (e.g. `saksham-india.duckdns.org`), note your **token**
+2. Enter your VM's public IP on the DuckDNS page, click **Update IP**
+
+---
+
+## 3. SSH in and set up the backend
 
 ```bash
-ssh -i ~/.ssh/saksham_azure azureuser@<VM-PUBLIC-IP>
+ssh -i ~/.ssh/saksham_azure azureuser@<VM-IP>
 ```
 
 ```bash
@@ -41,11 +59,9 @@ cd /opt/saksham
 sudo bash deploy/setup-azure-vps.sh
 ```
 
-This installs Python, ffmpeg, Caddy, uv, sets up the venv, creates a systemd service, and copies the Caddy config.
+This installs Python, ffmpeg, Caddy, uv, creates the venv, sets up systemd, and configures Caddy.
 
----
-
-## 3. Configure env vars
+### Configure env vars
 
 ```bash
 sudo nano /opt/saksham/.env
@@ -56,27 +72,12 @@ GOOGLE_AI_STUDIO_API_KEY=key_1
 GOOGLE_AI_STUDIO_API_KEY_2=key_2
 GOOGLE_AI_STUDIO_API_KEY_3=key_3
 GOOGLE_AI_STUDIO_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-ELEVENLABS_API_KEY=your_key
 HF_TOKEN=your_token
 CORS_ORIGINS=https://saksham-india.duckdns.org
-WHISPER_MODEL_SIZE=small
+WHISPER_MODEL_SIZE=tiny
 ```
 
----
-
-## 4. Set up DuckDNS (free domain + SSL)
-
-1. Go to [duckdns.org](https://duckdns.org), sign in, create a subdomain (e.g. `saksham-india.duckdns.org`), note your **token**
-2. Enter your VM's public IP on the DuckDNS page, click **Update IP**
-3. Set up auto-renewal on the VM:
-
-```bash
-sudo crontab -l 2>/dev/null; echo "*/5 * * * * curl -s 'https://www.duckdns.org/update?domains=saksham-india&token=YOUR_TOKEN&ip='" | sudo crontab -
-```
-
----
-
-## 5. Update Caddy config
+### Configure Caddy
 
 ```bash
 sudo nano /etc/caddy/Caddyfile
@@ -88,24 +89,23 @@ saksham-india.duckdns.org {
 
     encode gzip zstd
 
-    header Access-Control-Allow-Origin "https://saksham-india.duckdns.org"
+    header Access-Control-Allow-Origin "https://saksham-frontend.pages.dev"
     header Access-Control-Allow-Methods "GET, POST, OPTIONS"
     header Access-Control-Allow-Headers "*"
     header X-Content-Type-Options nosniff
 }
 ```
 
+### Set up DuckDNS auto-renewal
+
 ```bash
-sudo systemctl restart caddy
+sudo crontab -l 2>/dev/null; echo "*/5 * * * * curl -s 'https://www.duckdns.org/update?domains=saksham-india&token=YOUR_TOKEN&ip='" | sudo crontab -
 ```
 
-Caddy automatically provisions a Let's Encrypt SSL cert for the DuckDNS domain.
-
----
-
-## 6. Start the backend
+### Start the backend
 
 ```bash
+sudo systemctl restart caddy
 sudo systemctl start saksham
 sudo systemctl enable saksham
 ```
@@ -119,33 +119,37 @@ curl https://saksham-india.duckdns.org/health
 
 ---
 
-## 7. Build & serve the frontend
+## 4. Deploy the frontend to Cloudflare Pages
 
 On your local machine:
+
+```bash
+# Build with the backend API URL
+export VITE_API_BASE=https://saksham-india.duckdns.org
+
+# Build and deploy
+cd frontend
+npm ci
+npm run build
+npx wrangler pages deploy dist --project-name=saksham-frontend
+```
+
+Cloudflare outputs the URL, e.g. `https://saksham-frontend.pages.dev`.
+
+---
+
+## 5. Updating
+
+### Frontend
 
 ```bash
 cd frontend
 export VITE_API_BASE=https://saksham-india.duckdns.org
 npm ci && npm run build
+npx wrangler pages deploy dist --project-name=saksham-frontend
 ```
 
-Upload the built `frontend/dist/` folder to the VM:
-
-```bash
-scp -i ~/.ssh/saksham_azure -r frontend/dist azureuser@<VM-IP>:/opt/saksham/frontend/
-```
-
-Or add a static file server block in the Caddyfile to serve `frontend/dist` from a path. Simpler: deploy to **Cloudflare Pages** (free, no server needed):
-
-```bash
-npx wrangler pages deploy frontend/dist --project-name=saksham-frontend
-```
-
-Set `VITE_API_BASE=https://saksham-india.duckdns.org` in Cloudflare Pages env settings.
-
----
-
-## 8. Updating
+### Backend
 
 ```bash
 ssh -i ~/.ssh/saksham_azure azureuser@<VM-IP>
@@ -161,7 +165,7 @@ sudo systemctl restart saksham
 
 | Item | Cost |
 |---|---|
-| Azure B2s VM (free credit) | $0 |
+| Azure B2ats_v2 VM (free tier) | $0 |
 | DuckDNS | Free |
 | SSL (Caddy / Let's Encrypt) | Free |
 | Cloudflare Pages | Free |
