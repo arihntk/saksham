@@ -51,7 +51,10 @@ class Settings(BaseSettings):
     # ASR
     whisper_model_size: str = "small"  # tiny/base/small/medium/large-v3
 
-    # TTS voices
+    # ElevenLabs (primary TTS, falls back to edge-tts on rate limit)
+    elevenlabs_api_key: str = ""
+
+    # TTS voices (edge-tts fallback)
     tts_voices: dict = {
         "hi": "hi-IN-MadhurNeural",
         "te": "te-IN-MohanNeural",

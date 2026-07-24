@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 # Each value is {"stage": str, "detail": dict} with rich metadata.
 job_progress: dict[str, dict[str, Any]] = {}
 
+MAX_DUB_DURATION = 60  # seconds — cap for free-tier resource constraints
+
 
 def _load_translate_prompt() -> str:
     return (settings.prompts_dir / "saksham_translate.txt").read_text(encoding="utf-8")
@@ -533,7 +535,30 @@ async def process_video_lecture(
     video_duration = await probe_duration(video_path)
     detected_lang = transcription.get("language", "")
     lang_prob = transcription.get("language_probability", 0.0)
-    segment_count = len(transcription.get("segments", []))
+    segments = transcription.get("segments", [])
+    truncated = False
+    original_duration = None
+
+    if video_duration > MAX_DUB_DURATION:
+        original_duration = video_duration
+        video_duration = MAX_DUB_DURATION
+        truncated = True
+        # Trim source video to first 60s
+        trimmed_path = job_dir / "trimmed.mp4"
+        await run_ffmpeg(
+            [
+                "-i", str(video_path),
+                "-t", str(MAX_DUB_DURATION),
+                "-c", "copy",
+                "-avoid_negative_ts", "make_zero",
+                str(trimmed_path),
+            ]
+        )
+        video_path = trimmed_path
+        # Keep only ASR segments starting within the cap
+        segments = [s for s in segments if float(s.get("start", 0)) < MAX_DUB_DURATION]
+
+    segment_count = len(segments)
     _progress(
         "transcribing",
         detected_language=detected_lang,
@@ -546,7 +571,7 @@ async def process_video_lecture(
     # timestamps to follow. The full text is still returned for the UI.
     _progress("translating", segments=segment_count, target=language_name)
     translated_segments = await translate_segments(
-        transcription.get("segments", []),
+        segments,
         language,
         language_name,
         prefer_local=prefer_local,
@@ -594,6 +619,8 @@ async def process_video_lecture(
         "detected_language": detected_lang,
         "language_probability": round(lang_prob, 3),
         "tts_voice": tts_voice,
+        "truncated": truncated,
+        "original_duration": round(original_duration, 1) if original_duration else None,
         **result,
     }
 

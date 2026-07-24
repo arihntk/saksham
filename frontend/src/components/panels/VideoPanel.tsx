@@ -28,7 +28,7 @@ const VIDEO_DIAGRAM = `flowchart TB
   subgraph Pipe["Dubbing Pipeline"]
     EA["Extract Audio<br/>ffmpeg"] --> ASR["Transcribe<br/>faster-whisper"]
     ASR --> TR["Translate Segments<br/>Gemma 4 (domain FT)<br/>concurrency=6"]
-    TR --> GS["Generate Speech<br/>edge-tts (demo)"]
+    TR --> GS["Generate Speech<br/>ElevenLabs + edge-tts"]
     GS --> BT["Build Timed Audio<br/>ffmpeg atempo"]
     BT --> MV["Merge Video + Audio<br/>ffmpeg"]
   end
@@ -38,12 +38,12 @@ const VIDEO_SPECS = [
   { label: "Core model", value: "Gemma 4 (domain fine-tuned via LoRA on educational transcripts)" },
   { label: "Deployment", value: "31B cloud (Google AI Studio) · E4B/E2B on-device (LiteRT-LM) for offline" },
   { label: "STT", value: "faster-whisper (small, CPU int8)" },
-  { label: "TTS (demo)", value: "edge-tts · Microsoft Neural Voices" },
+  { label: "TTS", value: "ElevenLabs (primary) · edge-tts Microsoft (fallback)" },
   { label: "TTS voices", value: "Hindi: hi-IN-MadhurNeural · Telugu: te-IN-MohanNeural · Bengali: bn-IN-BashkarNeural" },
   { label: "Video tools", value: "yt-dlp · ffmpeg" },
   { label: "Concurrency", value: "6 parallel translations · 6 parallel TTS" },
   { label: "Output", value: "MP4 (H.264 + AAC) · SRT subtitles" },
-  { label: "→ Production TTS", value: "SARVAM AI (best for Indic, native accent) or ElevenLabs. Current setup uses free edge-tts for demo." },
+  { label: "→ Production TTS", value: "SARVAM AI (best for Indic, native accent). Current setup uses ElevenLabs free tier with edge-tts fallback." },
 ];
 
 const VIDEO_FT: FTSection[] = [
@@ -227,6 +227,12 @@ export default function VideoPanel() {
             <video controls preload="metadata" playsInline src={videoStreamUrl(result.job_id)}>
               {t("video.noVideoSupport")}
             </video>
+
+            {result.truncated && (
+              <p className={panels.constraintNote}>
+                {t("video.truncatedNote", { duration: result.original_duration ?? "" })}
+              </p>
+            )}
 
             {original && (
               <p>

@@ -48,6 +48,8 @@ export interface VideoResponse {
   video_path?: string;
   duration?: number;
   segment_count?: number;
+  truncated?: boolean;
+  original_duration?: number | null;
 }
 
 export interface ProgressDetail {
