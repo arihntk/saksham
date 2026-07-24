@@ -120,7 +120,7 @@ async def convert_pdf_to_translated_pdf(
     job_id: str | None = None,
 ) -> dict[str, Any]:
     """Convert first N pages of a PDF to a translated PDF preserving images.
-    
+
     Only the first 2 pages are converted due to resource constraints.
     """
     pdf_path = Path(pdf_path)
