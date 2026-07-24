@@ -89,7 +89,7 @@ saksham-india.duckdns.org {
 
     encode gzip zstd
 
-    header Access-Control-Allow-Origin "https://saksham-frontend.pages.dev"
+    header Access-Control-Allow-Origin "https://saksham-india.pages.dev"
     header Access-Control-Allow-Methods "GET, POST, OPTIONS"
     header Access-Control-Allow-Headers "*"
     header X-Content-Type-Options nosniff
@@ -131,10 +131,10 @@ export VITE_API_BASE=https://saksham-india.duckdns.org
 cd frontend
 npm ci
 npm run build
-npx wrangler pages deploy dist --project-name=saksham-frontend
+npx wrangler pages deploy dist --project-name=saksham-india
 ```
 
-Cloudflare outputs the URL, e.g. `https://saksham-frontend.pages.dev`.
+Cloudflare outputs the URL, e.g. `https://saksham-india.pages.dev`.
 
 ---
 
@@ -146,7 +146,7 @@ Cloudflare outputs the URL, e.g. `https://saksham-frontend.pages.dev`.
 cd frontend
 export VITE_API_BASE=https://saksham-india.duckdns.org
 npm ci && npm run build
-npx wrangler pages deploy dist --project-name=saksham-frontend
+npx wrangler pages deploy dist --project-name=saksham-india
 ```
 
 ### Backend

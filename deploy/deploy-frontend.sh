@@ -34,7 +34,7 @@ cd ..
 
 # Deploy the build output
 echo "Deploying to Cloudflare Pages..."
-wrangler pages deploy frontend/dist --project-name=saksham-frontend
+wrangler pages deploy frontend/dist --project-name=saksham-india
 
 echo ""
 echo "=== Frontend deployed ==="
