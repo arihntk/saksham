@@ -34,6 +34,7 @@ const en: Dict = {
 
   "gate.offline.video": "API is offline. Start the backend, then retry.",
   "gate.offline.doubt": "API is offline. Start the backend to use doubts.",
+  "gate.offline.adblocker": "Ad blockers (uBlock Origin, Brave Shields, Privacy Badger, AdGuard, etc.) often block backend URLs ending in .onrender.com. If the backend is running but you still see this message, disable your ad blocker for this site or open the page in an incognito/private window, then click Retry.",
   "gate.kbRequired": "Reference documents are required before asking doubts. Upload and index a PDF below.",
   "gate.refreshStatus": "Refresh status",
 
@@ -178,6 +179,7 @@ const hi: Dict = {
 
   "gate.offline.video": "API ऑफ़लाइन है। बैकएंड शुरू करें, फिर पुनः प्रयास करें।",
   "gate.offline.doubt": "API ऑफ़लाइन है। संदेह पूछने के लिए बैकएंड शुरू करें।",
+  "gate.offline.adblocker": "Ad blockers (uBlock Origin, Brave Shields, Privacy Badger, AdGuard आदि) अक्सर .onrender.com पर खत्म होने वाले backend URLs को block कर देते हैं। अगर backend चल रहा है फिर भी यह message दिखे, तो इस site के लिए ad blocker disable करें या incognito/private window में खोलें, फिर Retry दबाएँ।",
   "gate.kbRequired": "संदेह पूछने से पहले संदर्भ दस्तावेज़ आवश्यक हैं। नीचे एक PDF अपलोड और इंडेक्स करें।",
   "gate.refreshStatus": "स्थिति ताज़ा करें",
 
@@ -322,6 +324,7 @@ const bn: Dict = {
 
   "gate.offline.video": "API অফলাইন। ব্যাকএন্ড চালু করুন, তারপর পুনরায় চেষ্টা করুন।",
   "gate.offline.doubt": "API অফলাইন। সন্দেহ জিজ্ঞাসা করতে ব্যাকএন্ড চালু করুন।",
+  "gate.offline.adblocker": "Ad blockers (uBlock Origin, Brave Shields, Privacy Badger, AdGuard ইত্যাদি) প্রায়শই .onrender.com শেষ হওয়া backend URLs block করে দেয়। backend চললেও এই message দেখা গেলে, এই site-এর জন্য ad blocker disable করুন অথবা incognito/private window-তে খুলুন, তারপর Retry চাপুন।",
   "gate.kbRequired": "সন্দেহ জিজ্ঞাসার আগে রেফারেন্স নথি প্রয়োজন। নিচে একটি PDF আপলোড ও ইনডেক্স করুন।",
   "gate.refreshStatus": "স্ট্যাটাস রিফ্রেশ করুন",
 
@@ -466,6 +469,7 @@ const ta: Dict = {
 
   "gate.offline.video": "API ஆஃப்லைனில் உள்ளது. பின்தளத்தைத் தொடங்கி, மீண்டும் முயற்சிக்கவும்.",
   "gate.offline.doubt": "API ஆஃப்லைனில் உள்ளது. சந்தேகங்களைக் கேட்க பின்தளத்தைத் தொடங்கவும்.",
+  "gate.offline.adblocker": "Ad blockers (uBlock Origin, Brave Shields, Privacy Badger, AdGuard போன்றவை) பெரும்பாலும் .onrender.com முடியும் backend URLs-ஐ block செய்கின்றன. backend இயங்கினாலும் இந்த message தெரிந்தால், இந்த site-க்கு ad blocker-ஐ disable செய்யவும் அல்லது incognito/private window-ல் திறந்து Retry ஐ அழுத்தவும்.",
   "gate.kbRequired": "சந்தேகங்களைக் கேட்பதற்கு முன் குறிப்பு ஆவணங்கள் தேவை. கீழே ஒரு PDF ஐ பதிவேற்றி அட்டவணைப்படுத்தவும்.",
   "gate.refreshStatus": "நிலையைப் புதுப்பி",
 

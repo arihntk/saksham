@@ -47,6 +47,7 @@ export default function KnowledgeCard() {
         <span className={styles.dot} />
         <span>{status.text}</span>
       </div>
+      {!backendOnline && <p className={styles.subnote}>{t("gate.offline.adblocker")}</p>}
 
       <Dropzone
         accept=".pdf"

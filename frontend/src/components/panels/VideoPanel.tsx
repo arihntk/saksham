@@ -10,6 +10,7 @@ import Button from "../ui/Button";
 import Segmented from "../ui/Segmented";
 import Dropzone from "../ui/Dropzone";
 import Gate from "../ui/Gate";
+import gateStyles from "../ui/Gate.module.css";
 import ProgressBar from "../ui/ProgressBar";
 import ResultCard from "../ui/ResultCard";
 import PipelineArchitecture from "../ui/PipelineArchitecture";
@@ -176,6 +177,7 @@ export default function VideoPanel() {
       {!backendOnline && (
         <Gate kind="error" actions={[{ label: t("common.retry"), onClick: () => void refreshSystem() }]}>
           {t("gate.offline.video")}
+          <p className={gateStyles.subnote}>{t("gate.offline.adblocker")}</p>
         </Gate>
       )}
 

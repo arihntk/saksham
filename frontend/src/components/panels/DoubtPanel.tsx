@@ -11,6 +11,7 @@ import Card from "../ui/Card";
 import Button from "../ui/Button";
 import Segmented from "../ui/Segmented";
 import Gate from "../ui/Gate";
+import gateStyles from "../ui/Gate.module.css";
 import ResultCard from "../ui/ResultCard";
 import PipelineArchitecture from "../ui/PipelineArchitecture";
 import FineTuningNote from "../ui/FineTuningNote";
@@ -219,6 +220,7 @@ export default function DoubtPanel() {
       {!backendOnline && (
         <Gate kind="error" actions={[{ label: t("common.retry"), onClick: () => void refreshSystem() }]}>
           {t("gate.offline.doubt")}
+          <p className={gateStyles.subnote}>{t("gate.offline.adblocker")}</p>
         </Gate>
       )}
 

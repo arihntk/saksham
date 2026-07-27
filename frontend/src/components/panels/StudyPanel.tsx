@@ -9,6 +9,7 @@ import Card from "../ui/Card";
 import Button from "../ui/Button";
 import Dropzone from "../ui/Dropzone";
 import Gate from "../ui/Gate";
+import gateStyles from "../ui/Gate.module.css";
 import ResultCard from "../ui/ResultCard";
 import PipelineArchitecture from "../ui/PipelineArchitecture";
 import FineTuningNote from "../ui/FineTuningNote";
@@ -155,6 +156,7 @@ export default function StudyPanel() {
       {!backendOnline && (
         <Gate kind="error" actions={[{ label: t("common.retry"), onClick: () => void refreshSystem() }]}>
           {t("study.backendOffline")}
+          <p className={gateStyles.subnote}>{t("gate.offline.adblocker")}</p>
         </Gate>
       )}
 
