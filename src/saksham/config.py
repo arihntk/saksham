@@ -43,17 +43,26 @@ class Settings(BaseSettings):
     # Set to true only when running the separate LiteRT-LM server on :8001.
     use_local_litert: bool = False
 
-    # Hugging Face
+    # Hugging Face (only used for local embedding fallback)
     hf_token: str = ""
 
     # Embedding model
-    # Default to the lightweight MiniLM model so low-RAM deployments work out of
-    # the box. Override to embeddinggemma-300m (and VECTOR_SIZE=768) on 4GB+ VMs.
-    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    # Render/Railway free tier: use Azure OpenAI embeddings to avoid PyTorch RAM.
+    # Local fallback: sentence-transformers/all-MiniLM-L6-v2 (requires PyTorch).
+    embedding_model: str = "azure-openai"
     fallback_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
+    # Azure OpenAI embeddings (primary for free-tier deployments)
+    azure_openai_api_key: str = ""
+    azure_openai_endpoint: str = ""  # e.g. https://my-resource.openai.azure.com/
+    azure_openai_embedding_deployment: str = ""  # e.g. text-embedding-3-small
+    azure_openai_api_version: str = "2023-05-15"
+
+    # Azure Speech-to-Text (replaces local faster-whisper)
+    azure_speech_key: str = ""
+    azure_speech_region: str = ""  # e.g. eastus, westeurope
+
     # YouTube downloads (yt-dlp)
-    # Path to a Netscape-format cookie file exported from a signed-in browser.
     # YouTube blocks cloud/VPS IPs as bots; cookies usually bypass this.
     youtube_cookie_file: Path | None = None
 
@@ -82,8 +91,8 @@ class Settings(BaseSettings):
         "https://iv.nboeck.de",
     ]
 
-    # ASR
-    whisper_model_size: str = "tiny"  # tiny/base/small/medium/large-v3
+    # Local ASR fallback (kept for backward compatibility, disabled on free tier)
+    whisper_model_size: str = "tiny"
 
     # TTS voices
     tts_voices: dict = {
@@ -95,8 +104,9 @@ class Settings(BaseSettings):
 
     # RAG
     vector_collection_name: str = "saksham_knowledge"
-    # all-MiniLM-L6-v2 output dimension. Use 768 for embeddinggemma-300m.
-    vector_size: int = 384
+    # Azure OpenAI text-embedding-3-small is 1536d. Use 384 for all-MiniLM-L6-v2
+    # and 768 for embeddinggemma-300m. Keep this in sync with the embedding model.
+    vector_size: int = 1536
     chunk_size: int = 1024
     chunk_overlap: int = 200
     top_k: int = 5

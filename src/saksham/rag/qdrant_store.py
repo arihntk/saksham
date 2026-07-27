@@ -7,7 +7,6 @@ import re
 import uuid
 from typing import Any
 
-import numpy as np
 from qdrant_edge import (
     Bm25,
     Bm25Config,
@@ -38,12 +37,16 @@ class QdrantEdgeStore:
     """Embedded Qdrant Edge store with dense and BM25 sparse vectors."""
 
     _instance: QdrantEdgeStore | None = None
+    shard_dir: str
+    _shard: EdgeShard | None
+    _embedding: Any
+    _bm25: Any
 
     def __new__(cls, shard_dir: str | None = None) -> QdrantEdgeStore:
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance.shard_dir = shard_dir or str(settings.qdrant_edge_dir)
-            cls._instance._shard: EdgeShard | None = None
+            cls._instance._shard = None
             cls._instance._embedding = get_embedding_model()
             cls._instance._bm25 = Bm25(Bm25Config(language="english"))
         return cls._instance
@@ -121,7 +124,7 @@ class QdrantEdgeStore:
     def clear(self) -> int:
         """Delete every indexed chunk and return the number removed."""
         shard = self._get_or_create_shard()
-        point_ids = []
+        point_ids: list[int | uuid.UUID | str] = []
         offset = None
         while True:
             records, next_offset = shard.scroll(
@@ -265,7 +268,7 @@ class QdrantEdgeStore:
                 if matched:
                     scores[pid] += 0.5 * matched / len(query_terms)
 
-        sorted_ids = sorted(scores, key=scores.get, reverse=True)
+        sorted_ids = sorted(scores, key=lambda pid: scores[pid], reverse=True)
         results = []
         for pid in sorted_ids:
             text = payloads[pid].get("text", "")
