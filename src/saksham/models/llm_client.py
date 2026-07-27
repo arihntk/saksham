@@ -336,6 +336,14 @@ class RotatingLLMClient:
         raise RuntimeError(f"All LLM providers failed. Last error: {last_error}")
 
     async def local_status(self) -> dict[str, Any]:
+        # Skip the network probe when local inference is disabled so the /health
+        # endpoint stays fast and does not hang on unreachable :8001.
+        if not settings.use_local_litert:
+            return {
+                "available": False,
+                "base_url": settings.litert_base_url,
+                "model": settings.litert_model,
+            }
         healthy = await self.local_provider.is_healthy()
         return {
             "available": healthy,
