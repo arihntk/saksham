@@ -167,6 +167,15 @@ async def doubt_voice(
     )
 
 
+def _require_video_processing() -> None:
+    """Refuse video requests when the host has video processing disabled."""
+    if settings.disable_video_processing:
+        raise HTTPException(
+            status_code=503,
+            detail="Video processing is disabled on this deployment.",
+        )
+
+
 @app.post("/video/youtube")
 async def video_youtube(
     url: str = Form(...),
@@ -175,6 +184,7 @@ async def video_youtube(
     job_id: str = Form(""),
 ) -> dict[str, Any]:
     """Dub a YouTube video into a regional language."""
+    _require_video_processing()
     if language not in settings.supported_languages:
         raise HTTPException(status_code=400, detail="Unsupported language")
 
@@ -201,6 +211,7 @@ async def video_upload(
     job_id: str = Form(""),
 ) -> dict[str, Any]:
     """Dub an uploaded video into a regional language."""
+    _require_video_processing()
     if language not in settings.supported_languages:
         raise HTTPException(status_code=400, detail="Unsupported language")
 
@@ -223,6 +234,7 @@ async def video_upload(
 @app.get("/video/progress/{job_id}")
 async def video_progress(job_id: str) -> dict[str, Any]:
     """Poll current pipeline stage and metadata for a running job."""
+    _require_video_processing()
     entry = job_progress.get(job_id)
     if entry is None:
         return {"job_id": job_id, "stage": "", "detail": {}}
@@ -256,6 +268,7 @@ def _find_dubbed_video(job_id: str) -> Path:
 @app.get("/video/stream/{job_id}")
 async def video_stream(job_id: str) -> FileResponse:
     """Stream a generated dubbed video for in-browser playback."""
+    _require_video_processing()
     video_path = _find_dubbed_video(job_id)
     return FileResponse(
         video_path,
@@ -268,6 +281,7 @@ async def video_stream(job_id: str) -> FileResponse:
 @app.get("/video/download/{job_id}")
 async def video_download(job_id: str) -> FileResponse:
     """Download a generated dubbed video."""
+    _require_video_processing()
     video_path = _find_dubbed_video(job_id)
     return FileResponse(video_path, media_type="video/mp4", filename=video_path.name)
 

@@ -13,3 +13,4 @@ restartPolicyMaxRetries = 3
 PYTHONUNBUFFERED = "1"
 EMBEDDING_MODEL = "azure-openai"
 VECTOR_SIZE = "1536"
+DISABLE_VIDEO_PROCESSING = "true"

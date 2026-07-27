@@ -13,4 +13,6 @@ services:
         value: "azure-openai"
       - key: VECTOR_SIZE
         value: "1536"
+      - key: DISABLE_VIDEO_PROCESSING
+        value: "true"
     healthCheckPath: /health

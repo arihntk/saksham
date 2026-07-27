@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     debug: bool = False
     cors_origins: str = "*"
+    # Disable video processing for low-resource hosts (e.g. Render free tier 0.1 vCPU).
+    disable_video_processing: bool = False
 
     # Paths
     project_root: Path = Path(__file__).resolve().parents[2]
