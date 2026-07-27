@@ -46,7 +46,6 @@ venv.bak/
 *.mp3
 *.mp4
 *.wav
-*.webm
 *.mkv
 *.srt
 *.vtt
