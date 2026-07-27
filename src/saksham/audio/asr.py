@@ -1,33 +1,43 @@
-"""Automatic Speech Recognition using faster-whisper."""
+"""Automatic Speech Recognition using Azure Speech-to-Text."""
 
 from __future__ import annotations
 
 import logging
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
-
-from faster_whisper import WhisperModel
 
 from saksham.config import settings
 
 logger = logging.getLogger(__name__)
 
-# Lazy-loaded model
-_model: WhisperModel | None = None
 
+def _speech_config() -> Any:
+    """Build Azure Speech SDK config from settings."""
+    import azure.cognitiveservices.speech as speechsdk
 
-def get_whisper_model() -> WhisperModel:
-    """Load Whisper model lazily."""
-    global _model
-    if _model is None:
-        logger.info(f"Loading Whisper model: {settings.whisper_model_size}")
-        _model = WhisperModel(
-            settings.whisper_model_size,
-            device="cpu",
-            compute_type="int8",
+    if not settings.azure_speech_key or not settings.azure_speech_region:
+        raise RuntimeError(
+            "Azure Speech-to-Text is not configured. "
+            "Set AZURE_SPEECH_KEY and AZURE_SPEECH_REGION."
         )
-    return _model
+
+    return speechsdk.SpeechConfig(
+        subscription=settings.azure_speech_key,
+        region=settings.azure_speech_region,
+    )
+
+
+def _language_for_azure(language: str | None) -> str:
+    """Map Saksham language code to Azure BCP-47 tag."""
+    mapping = {
+        "hi": "hi-IN",
+        "te": "te-IN",
+        "bn": "bn-IN",
+        "en": "en-US",
+    }
+    return mapping.get(language or "en", "en-US")
 
 
 def transcribe_audio(
@@ -35,45 +45,70 @@ def transcribe_audio(
     language: str | None = None,
     word_timestamps: bool = True,
 ) -> dict[str, Any]:
-    """Transcribe an audio file to text with timestamps."""
-    model = get_whisper_model()
-    segments, info = model.transcribe(
-        str(audio_path),
-        language=language,
-        word_timestamps=word_timestamps,
-        vad_filter=True,
+    """Transcribe an audio file to text with timestamps using Azure Speech SDK."""
+    import azure.cognitiveservices.speech as speechsdk
+
+    speech_config = _speech_config()
+    speech_config.speech_recognition_language = _language_for_azure(language)
+    # Request detailed output so we can build per-segment timestamps.
+    speech_config.request_word_level_timestamps()
+
+    audio_config = speechsdk.audio.AudioConfig(filename=str(audio_path))
+    recognizer = speechsdk.SpeechRecognizer(
+        speech_config=speech_config,
+        audio_config=audio_config,
     )
 
-    text_parts = []
-    word_parts = []
-    segment_parts = []
-    for segment in segments:
-        segment_text = segment.text.strip()
-        if segment_text:
-            text_parts.append(segment_text)
-            segment_parts.append(
-                {
-                    "text": segment_text,
-                    "start": segment.start,
-                    "end": segment.end,
-                }
-            )
-        if word_timestamps and segment.words:
-            for word in segment.words:
-                word_parts.append(
-                    {
-                        "word": word.word,
-                        "start": word.start,
-                        "end": word.end,
-                    }
-                )
+    all_text: list[str] = []
+    segments: list[dict[str, Any]] = []
+    words: list[dict[str, Any]] = []
 
+    def recognized(evt: Any) -> None:
+        result = evt.result
+        if result.reason == speechsdk.ResultReason.RecognizedSpeech:
+            text = result.text.strip()
+            if not text:
+                return
+            all_text.append(text)
+            offset = result.offset / 10_000_000  # ticks -> seconds
+            duration = result.duration / 10_000_000
+            segments.append({"text": text, "start": offset, "end": offset + duration})
+            if hasattr(result, "words") and result.words:
+                for word in result.words:
+                    words.append(
+                        {
+                            "word": word.word,
+                            "start": word.offset / 10_000_000,
+                            "end": (word.offset + word.duration) / 10_000_000,
+                        }
+                    )
+
+    recognizer.recognized.connect(recognized)
+
+    done = False
+
+    def stop(_: Any) -> None:
+        nonlocal done
+        done = True
+
+    recognizer.session_stopped.connect(stop)
+    recognizer.canceled.connect(stop)
+
+    recognizer.start_continuous_recognition()
+    timeout = 120.0
+    start = time.monotonic()
+    while not done and time.monotonic() - start < timeout:
+        time.sleep(0.25)
+    recognizer.stop_continuous_recognition()
+
+    full_text = " ".join(all_text)
+    detected_lang = _language_for_azure(language).split("-")[0]
     return {
-        "text": " ".join(text_parts),
-        "language": info.language,
-        "language_probability": info.language_probability,
-        "segments": segment_parts,
-        "words": word_parts,
+        "text": full_text,
+        "language": detected_lang,
+        "language_probability": 1.0 if full_text else 0.0,
+        "segments": segments,
+        "words": words,
     }
 
 
