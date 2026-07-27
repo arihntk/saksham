@@ -14,6 +14,7 @@ import ProgressBar from "../ui/ProgressBar";
 import ResultCard from "../ui/ResultCard";
 import PipelineArchitecture from "../ui/PipelineArchitecture";
 import FineTuningNote from "../ui/FineTuningNote";
+import DemoVideos from "../ui/DemoVideos";
 import type { FTSection } from "../ui/FineTuningNote";
 import panels from "./panels.module.css";
 
@@ -270,6 +271,10 @@ export default function VideoPanel() {
             <p>{error}</p>
           </ResultCard>
         )}
+      </Card>
+
+      <Card title={t("video.demo")}>
+        <DemoVideos note={t("video.demoNote")} />
       </Card>
 
       <PipelineArchitecture title={t("video.pipelineDetails")} diagram={VIDEO_DIAGRAM} specs={VIDEO_SPECS} />
