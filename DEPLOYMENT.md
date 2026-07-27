@@ -229,6 +229,30 @@ PIPED_INSTANCES=https://pipedapi.kavin.rocks,https://api.piped.projectadmin.net
 INVIDIOUS_INSTANCES=https://vid.puffyan.us,https://y.com.sb
 ```
 
+### YouTube still fails with cookies: add `po_token` and `visitor_data`
+
+YouTube increasingly requires two extra tokens in addition to cookies, especially from cloud/VPS IPs.
+
+Extract them from your browser:
+
+1. Open [youtube.com](https://youtube.com) in Chrome/Edge and sign in.
+2. Open **Developer Tools** (`F12`) → **Network** tab.
+3. Search for `player` and play any video.
+4. Click the `player` request (URL contains `/youtubei/v1/player`).
+   - In the **Request Payload**, find `serviceIntegrityDimensions.poToken`. Copy the value → `YOUTUBE_PO_TOKEN`.
+   - In the **Request Headers**, find `X-Goog-Visitor-Id`. Copy the value → `YOUTUBE_VISITOR_DATA`.
+5. Add both to `/opt/saksham/.env`:
+   ```env
+   YOUTUBE_PO_TOKEN=your_po_token
+   YOUTUBE_VISITOR_DATA=your_visitor_data
+   ```
+6. Restart:
+   ```bash
+   sudo systemctl restart saksham
+   ```
+
+These tokens rotate occasionally, so you may need to refresh them.
+
 ### `curl https://<domain>/health` hangs or returns nothing
 
 1. Check the service is stable (not in a crash loop):

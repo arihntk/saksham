@@ -57,6 +57,12 @@ class Settings(BaseSettings):
     # YouTube blocks cloud/VPS IPs as bots; cookies usually bypass this.
     youtube_cookie_file: Path | None = None
 
+    # YouTube anti-bot tokens. Extract both from your browser's YouTube requests
+    # (po_token from /youtubei/v1/player request payload, visitor_data from the
+    # request headers or cookies). They are usually required alongside cookies.
+    youtube_po_token: str = ""
+    youtube_visitor_data: str = ""
+
     # Fallback public Piped / Invidious instances used when yt-dlp is blocked.
     # These are shared public proxies; reliability varies.
     piped_instances: list[str] = [
