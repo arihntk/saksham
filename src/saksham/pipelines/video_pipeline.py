@@ -70,13 +70,23 @@ async def download_youtube_video(url: str, output_dir: Path) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     output_template = str(output_dir / "%(title)s.%(ext)s")
 
-    ydl_opts = {
+    ydl_opts: dict[str, Any] = {
         "format": "best[height<=720]",
         "outtmpl": output_template,
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
+        "user_agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        ),
     }
+
+    cookie_file = settings.youtube_cookie_file
+    if cookie_file and Path(cookie_file).exists():
+        ydl_opts["cookiefile"] = str(cookie_file)
+    elif cookie_file:
+        logger.warning("YouTube cookie file configured but not found: %s", cookie_file)
 
     with YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)

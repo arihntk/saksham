@@ -81,6 +81,10 @@ USE_LOCAL_LITERT=false
 EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
 VECTOR_SIZE=384
 WHISPER_MODEL_SIZE=tiny
+
+# YouTube downloads (only needed if you use /video/youtube)
+# Export cookies from a signed-in browser and upload to the VM.
+YOUTUBE_COOKIE_FILE=/opt/saksham/youtube_cookies.txt
 ```
 
 ### Configure Caddy
@@ -191,6 +195,32 @@ sudo systemctl daemon-reload
 sudo systemctl restart saksham
 sudo journalctl -u saksham -f
 ```
+
+### YouTube download fails with "Sign in to confirm you're not a bot"
+
+YouTube blocks cloud/VPS IP addresses as bots. You need to provide cookies from a signed-in browser.
+
+1. Install the **"Get cookies.txt LOCALLY"** extension in Chrome/Edge/Firefox on your local machine.
+2. Go to [youtube.com](https://youtube.com) and make sure you are signed in.
+3. Click the extension → **Export** → save as `youtube_cookies.txt`.
+4. Upload the file to the VM:
+   ```bash
+   scp -i ~/.ssh/saksham_azure youtube_cookies.txt azureuser@<VM-IP>:/tmp/
+   ssh -i ~/.ssh/saksham_azure azureuser@<VM-IP>
+   sudo mv /tmp/youtube_cookies.txt /opt/saksham/youtube_cookies.txt
+   sudo chown saksham:saksham /opt/saksham/youtube_cookies.txt
+   sudo chmod 600 /opt/saksham/youtube_cookies.txt
+   ```
+5. Set in `/opt/saksham/.env`:
+   ```env
+   YOUTUBE_COOKIE_FILE=/opt/saksham/youtube_cookies.txt
+   ```
+6. Restart the backend:
+   ```bash
+   sudo systemctl restart saksham
+   ```
+
+Cookies expire periodically, so you may need to re-export them every few weeks.
 
 ### `curl https://<domain>/health` hangs or returns nothing
 

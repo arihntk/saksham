@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     fallback_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
+    # YouTube downloads (yt-dlp)
+    # Path to a Netscape-format cookie file exported from a signed-in browser.
+    # YouTube blocks cloud/VPS IPs as bots; cookies usually bypass this.
+    youtube_cookie_file: Path | None = None
+
     # ASR
     whisper_model_size: str = "tiny"  # tiny/base/small/medium/large-v3
 
