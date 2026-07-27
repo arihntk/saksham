@@ -100,7 +100,7 @@ See the full step-by-step guide in **[DEPLOYMENT.md](DEPLOYMENT.md)**.
 **Summary:**
 - **Backend:** Azure B2 Linux VPS (Ubuntu 22.04/24.04) with Caddy + systemd
 - **Frontend:** Cloudflare Pages
-- **Why Azure B2:** B2s (2 vCPU, 4 GB RAM) comfortably runs `faster-whisper small`, `edge-tts`, Qdrant Edge, and cloud Gemma 4 inference
+- **Why Azure B2:** The free-tier **B2ats_v2** (2 vCPU, 1 GiB RAM) runs the default `tiny` Whisper, `edge-tts`, Qdrant Edge with `all-MiniLM-L6-v2`, and cloud Gemma 4 inference. Upgrade to **B2s** (2 vCPU, 4 GiB RAM) if you want `faster-whisper small`, the larger `embeddinggemma-300m` model, or local LiteRT-LM.
 
 Quick one-liner after creating the Azure VM:
 
