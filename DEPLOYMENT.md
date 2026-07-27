@@ -74,6 +74,11 @@ GOOGLE_AI_STUDIO_API_KEY_3=key_3
 GOOGLE_AI_STUDIO_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
 HF_TOKEN=your_token
 CORS_ORIGINS=https://saksham-india.duckdns.org
+
+# 1GB RAM settings (keep local inference disabled)
+USE_LOCAL_LITERT=false
+EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+VECTOR_SIZE=384
 WHISPER_MODEL_SIZE=tiny
 ```
 
@@ -100,6 +105,24 @@ saksham-india.duckdns.org {
 
 ```bash
 sudo crontab -l 2>/dev/null; echo "*/5 * * * * curl -s 'https://www.duckdns.org/update?domains=saksham-india&token=YOUR_TOKEN&ip='" | sudo crontab -
+```
+
+### Add swap (recommended for 1GB RAM)
+
+A 1GB VM can OOM-kill Python when loading models. Add a swapfile before starting the service:
+
+```bash
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+sudo swapon --show
+```
+
+Make it persistent across reboots:
+
+```bash
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
 
 ### Start the backend
@@ -138,7 +161,65 @@ Cloudflare outputs the URL, e.g. `https://saksham-india.pages.dev`.
 
 ---
 
-## 5. Updating
+## 5. Troubleshooting
+
+### `systemctl status saksham` shows `code=killed, status=9/KILL`
+
+This is almost always the Linux OOM killer on a 1GB VM. The Python process spikes memory while loading the embedding model or Whisper and is killed before it can finish startup.
+
+Fix on the VM:
+
+```bash
+# 1. Add swap if you haven't already
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+
+# 2. Disable local LiteRT-LM and use the smaller embedding model
+sudo nano /opt/saksham/.env
+# Set:
+#   USE_LOCAL_LITERT=false
+#   EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+#   VECTOR_SIZE=384
+#   WHISPER_MODEL_SIZE=tiny
+
+# 3. Recreate the Qdrant shard because the vector dimension changed
+sudo rm -rf /opt/saksham/qdrant_edge_data
+
+# 4. Restart
+sudo systemctl daemon-reload
+sudo systemctl restart saksham
+sudo journalctl -u saksham -f
+```
+
+### `curl https://<domain>/health` hangs or returns nothing
+
+1. Check the service is stable (not in a crash loop):
+   ```bash
+   sudo systemctl status saksham
+   ```
+   If you see repeated `status=9/KILL`, follow the OOM fix above.
+
+2. Check Caddy can reach the backend:
+   ```bash
+   sudo journalctl -u caddy -f
+   curl -v http://localhost:8000/health
+   ```
+
+3. If the backend runs but the public URL hangs, verify DuckDNS points to the VM's current public IP and that ports 80/443 are open in the Azure NSG.
+
+### `systemctl` shows thousands of restarts
+
+The service is crashing faster than systemd can recover. Stop the restart storm:
+
+```bash
+sudo systemctl stop saksham
+sudo systemctl disable saksham
+# Apply the OOM fix above, then re-enable and start
+sudo systemctl enable saksham
+sudo systemctl start saksham
+```
+
+## 6. Updating
 
 ### Frontend
 
