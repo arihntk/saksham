@@ -12,7 +12,10 @@ Environment=PYTHONPATH=APP_DIR/src
 EnvironmentFile=APP_DIR/.env
 ExecStart=APP_DIR/.venv/bin/uvicorn saksham.main:app --host 0.0.0.0 --port 8000
 Restart=always
-RestartSec=5
+RestartSec=10
+StartLimitIntervalSec=60
+StartLimitBurst=3
+TimeoutStartSec=30
 
 [Install]
 WantedBy=multi-user.target
