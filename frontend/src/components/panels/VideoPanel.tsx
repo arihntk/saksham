@@ -180,8 +180,11 @@ export default function VideoPanel() {
 
       <Card>
         <div className={panels.deployWarning}>
-          <strong>{t("video.youtubeDisabledTitle")}</strong>
-          <p>{t("video.youtubeDisabled")}</p>
+          <span className={panels.deployWarningIcon}>i</span>
+          <div className={panels.deployWarningContent}>
+            <strong>{t("video.youtubeDisabledTitle")}</strong>
+            <p>{t("video.youtubeDisabled")}</p>
+          </div>
         </div>
 
         <Segmented<Source>
