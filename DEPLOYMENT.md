@@ -73,7 +73,8 @@ GOOGLE_AI_STUDIO_API_KEY_2=key_2
 GOOGLE_AI_STUDIO_API_KEY_3=key_3
 GOOGLE_AI_STUDIO_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
 HF_TOKEN=your_token
-CORS_ORIGINS=https://saksham-india.duckdns.org
+# Your Cloudflare Pages frontend URL, not the backend domain
+CORS_ORIGINS=https://saksham-india.pages.dev
 
 # 1GB RAM settings (keep local inference disabled)
 USE_LOCAL_LITERT=false

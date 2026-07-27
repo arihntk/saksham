@@ -4,11 +4,6 @@ your-domain.com {
     # Enable compression
     encode gzip zstd
 
-    # CORS headers for Cloudflare Pages
-    header Access-Control-Allow-Origin "https://saksham-india.pages.dev"
-    header Access-Control-Allow-Methods "GET, POST, OPTIONS"
-    header Access-Control-Allow-Headers "*"
-
     # Security headers
     header X-Content-Type-Options nosniff
     header X-Frame-Options DENY
