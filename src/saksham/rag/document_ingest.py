@@ -74,15 +74,15 @@ def chunk_text(
     sentences = re.split(r"(?<=[.!?।])\s+", text.strip())
     sentences = [s.strip() for s in sentences if s.strip()]
 
-    chunks = []
-    current_chunk = []
+    chunks: list[str] = []
+    current_chunk: list[str] = []
     current_len = 0
 
     for sentence in sentences:
         sentence_len = len(sentence)
         if current_len + sentence_len > chunk_size and current_chunk:
             chunks.append(" ".join(current_chunk))
-            overlap = []
+            overlap: list[str] = []
             overlap_len = 0
             for s in reversed(current_chunk):
                 if overlap_len + len(s) > chunk_overlap:

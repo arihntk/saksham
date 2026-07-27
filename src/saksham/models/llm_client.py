@@ -42,7 +42,7 @@ class LLMProvider(ABC):
     async def generate(
         self,
         messages: list[dict[str, str]],
-        model: str,
+        model: str | None = None,
         temperature: float = 0.3,
         max_tokens: int = 1024,
         tools: list[dict[str, Any]] | None = None,
@@ -277,6 +277,8 @@ class RotatingLLMClient:
         can race the LLM concurrently (which is critical for the video dubbing
         pipeline that translates one ASR segment at a time).
         """
+        last_error: Exception = RuntimeError("No LLM providers configured")
+
         # If local is preferred and healthy, try it first.
         if prefer_local and isinstance(self.local_provider, LocalLiteRTProvider):
             if await self.local_provider.is_healthy():
@@ -296,8 +298,6 @@ class RotatingLLMClient:
                 last_error = RuntimeError(
                     f"Local LiteRT server unavailable at {settings.litert_base_url}"
                 )
-        else:
-            last_error: Exception = RuntimeError("No LLM providers configured")
 
         # Snapshot rotation order under the lock, then call providers outside.
         ordered: list[LLMProvider] = []

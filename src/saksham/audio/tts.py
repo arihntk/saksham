@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 def get_voice_for_language(language: str) -> str:
     """Return edge-tts voice for a language code."""
-    return settings.tts_voices.get(language, settings.tts_voices["en"])
+    return str(settings.tts_voices.get(language, settings.tts_voices["en"]))
 
 
 async def text_to_speech(

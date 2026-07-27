@@ -16,7 +16,12 @@ from saksham.audio.asr import transcribe_audio
 from saksham.audio.tts import text_to_speech
 from saksham.config import settings
 from saksham.models.llm_client import llm_client
-from saksham.utils.text import clean_for_speech, clean_reasoning_tokens, strip_markdown, strip_parentheticals
+from saksham.utils.text import (
+    clean_for_speech,
+    clean_reasoning_tokens,
+    strip_markdown,
+    strip_parentheticals,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -190,7 +195,8 @@ async def _download_from_invidious(url: str, output_dir: Path) -> Path:
                 resp = await client.get(api_url)
                 resp.raise_for_status()
                 if "application/json" not in resp.headers.get("content-type", ""):
-                    raise ValueError(f"Non-JSON response from Invidious instance: {resp.text[:200]}")
+                    snippet = resp.text[:200]
+                    raise ValueError(f"Non-JSON response from Invidious instance: {snippet}")
                 data = resp.json()
 
             # formatStreams usually contains combined video+audio formats.
@@ -631,7 +637,7 @@ async def _create_timed_srt(
 
     Enforces a minimum display time so viewers can read each line.
     """
-    MIN_DISPLAY = 2.5
+    min_display = 2.5
     lines = []
     subtitle_index = 0
     for segment in segments:
@@ -641,8 +647,8 @@ async def _create_timed_srt(
         if not sentence or end <= start:
             continue
         # Extend short segments so text stays readable.
-        if end - start < MIN_DISPLAY:
-            end = min(start + MIN_DISPLAY, duration)
+        if end - start < min_display:
+            end = min(start + min_display, duration)
         subtitle_index += 1
         lines.append(f"{subtitle_index}")
         lines.append(f"{_format_srt_time(start)} --> {_format_srt_time(end)}")

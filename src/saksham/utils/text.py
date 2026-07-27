@@ -5,7 +5,6 @@ from __future__ import annotations
 import html as _html
 import re
 
-
 REASONING_TAGS = ("thought", "though", "think", "analysis")
 
 PAREN_RE = re.compile(r"\s*\([^)]*\)")
@@ -85,7 +84,9 @@ def markdown_to_html(text: str) -> str:
     """
     text = _html.escape(text)
     text = CITATION_RE.sub("", text)
-    text = LATEX_INLINE_RE.sub(lambda m: f"<em>{_html.escape(_latex_to_spoken(m.group(1)))}</em>", text)
+    text = LATEX_INLINE_RE.sub(
+        lambda m: f"<em>{_html.escape(_latex_to_spoken(m.group(1)))}</em>", text
+    )
     text = BOLD_RE.sub(r"<strong>\1</strong>", text)
     text = ITALIC_RE.sub(r"<em>\1</em>", text)
     text = CODE_RE.sub(r"<code>\1</code>", text)
