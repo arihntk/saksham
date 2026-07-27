@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
-from datetime import datetime, timezone
-from pathlib import Path
+from datetime import UTC, datetime
 from typing import Any
 
 from saksham.config import settings
@@ -49,7 +49,7 @@ class DoubtAgent:
         # Step 1: retrieve relevant context
         if job_id:
             set_progress(job_id, "retrieving")
-        results = self.store.hybrid_search(question, top_k=settings.top_k)
+        results = await asyncio.to_thread(self.store.hybrid_search, question, settings.top_k)
         context = [
             (
                 f"{result.get('source', 'Uploaded document')}"
@@ -62,7 +62,7 @@ class DoubtAgent:
 
         # Step 2: build messages
         system_msg = self.system_prompt.replace("{{language_name}}", language_name)
-        system_msg = system_msg.replace("{{date}}", datetime.now(timezone.utc).isoformat())
+        system_msg = system_msg.replace("{{date}}", datetime.now(UTC).isoformat())
 
         context_block = "\n\n".join(
             f"[Source {i+1}] {text}" for i, text in enumerate(context)
@@ -107,7 +107,7 @@ class DoubtAgent:
         """Agentic solve with optional tool-use loop."""
         language_name = LANGUAGE_NAMES.get(language, language)
         system_msg = self.system_prompt.replace("{{language_name}}", language_name)
-        system_msg = system_msg.replace("{{date}}", datetime.now(timezone.utc).isoformat())
+        system_msg = system_msg.replace("{{date}}", datetime.now(UTC).isoformat())
 
         tools = [
             {
@@ -177,7 +177,9 @@ class DoubtAgent:
             for call in tool_calls:
                 if call["tool"] == "hybrid_search":
                     query = call["arguments"].get("query", question)
-                    results = self.store.hybrid_search(query, top_k=settings.top_k)
+                    results = await asyncio.to_thread(
+                        self.store.hybrid_search, query, settings.top_k
+                    )
                     tool_results.extend(results)
                     messages.append(
                         {
@@ -214,7 +216,7 @@ class DoubtAgent:
         """Parse tool calls from LLM output."""
         try:
             data = json.loads(text)
-            if "tool_calls" in data:
+            if "tool_calls" in data and isinstance(data["tool_calls"], list):
                 return data["tool_calls"]
         except json.JSONDecodeError:
             pass

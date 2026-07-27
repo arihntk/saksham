@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import logging
 import re
@@ -87,6 +88,12 @@ async def health() -> dict[str, Any]:
     return {
         "status": "ok",
         "local_litert": local_status,
+        "azure_speech_configured": bool(settings.azure_speech_key and settings.azure_speech_region),
+        "azure_embeddings_configured": bool(
+            settings.azure_openai_api_key
+            and settings.azure_openai_endpoint
+            and settings.azure_openai_embedding_deployment
+        ),
         "supported_languages": settings.supported_languages,
     }
 
@@ -131,7 +138,8 @@ async def doubt_voice(
         raise HTTPException(status_code=400, detail="Unsupported language")
 
     audio_bytes = await audio.read()
-    transcription = transcribe_audio_bytes(audio_bytes, suffix=Path(audio.filename).suffix)
+    filename = audio.filename or "audio.webm"
+    transcription = transcribe_audio_bytes(audio_bytes, suffix=Path(filename).suffix)
     question = transcription["text"]
 
     result = await solve_doubt(
@@ -196,7 +204,8 @@ async def video_upload(
     if language not in settings.supported_languages:
         raise HTTPException(status_code=400, detail="Unsupported language")
 
-    upload_path = settings.uploads_dir / f"{uuid.uuid4().hex}_{video.filename}"
+    filename = video.filename or "upload.mp4"
+    upload_path = settings.uploads_dir / f"{uuid.uuid4().hex}_{filename}"
     with open(upload_path, "wb") as f:
         shutil.copyfileobj(video.file, f)
 
@@ -274,7 +283,8 @@ async def study_convert(
     if language not in settings.supported_languages:
         raise HTTPException(status_code=400, detail="Unsupported language")
 
-    upload_path = settings.uploads_dir / f"{uuid.uuid4().hex}_{pdf.filename}"
+    filename = pdf.filename or "upload.pdf"
+    upload_path = settings.uploads_dir / f"{uuid.uuid4().hex}_{filename}"
     with open(upload_path, "wb") as f:
         shutil.copyfileobj(pdf.file, f)
 
@@ -297,12 +307,10 @@ async def study_convert(
     )
 
 
-@app.get("/knowledge/status")
-async def knowledge_status() -> dict[str, Any]:
-    """Report whether the knowledge base has indexed documents."""
+def _knowledge_status() -> dict[str, Any]:
+    """Synchronous helper for /knowledge/status."""
     try:
         store = get_store()
-        # Probe search: empty store returns no hits.
         results = store.hybrid_search("overview", top_k=1)
         ready = len(results) > 0
         return {"ready": ready, "has_documents": ready}
@@ -311,12 +319,14 @@ async def knowledge_status() -> dict[str, Any]:
         return {"ready": False, "has_documents": False, "error": str(exc)}
 
 
-@app.post("/knowledge/ingest/text")
-async def ingest_text(
-    texts: list[str] = Form(...),
-    source: str = Form("manual"),
-) -> dict[str, Any]:
-    """Ingest plain text documents into the knowledge base."""
+@app.get("/knowledge/status")
+async def knowledge_status() -> dict[str, Any]:
+    """Report whether the knowledge base has indexed documents."""
+    return await asyncio.to_thread(_knowledge_status)
+
+
+def _ingest_text(texts: list[str], source: str) -> dict[str, Any]:
+    """Synchronous helper for text ingestion."""
     store = get_store()
     chunks = ingest_text_documents(
         texts=texts,
@@ -326,32 +336,54 @@ async def ingest_text(
     return {"ingested_chunks": len(ids), "source": source}
 
 
+@app.post("/knowledge/ingest/text")
+async def ingest_text(
+    texts: list[str] = Form(...),
+    source: str = Form("manual"),
+) -> dict[str, Any]:
+    """Ingest plain text documents into the knowledge base."""
+    return await asyncio.to_thread(_ingest_text, texts, source)
+
+
+def _ingest_pdf(upload_path: Path, filename: str, replace_existing: bool) -> dict[str, Any]:
+    """Synchronous helper for PDF ingestion."""
+    store = get_store()
+    cleared_chunks = store.clear() if replace_existing else 0
+    chunks = ingest_pdf_document(upload_path, source_name=filename)
+    ids = store.ingest_documents(chunks)
+    return {
+        "ingested_chunks": len(ids),
+        "cleared_chunks": cleared_chunks,
+        "source": filename,
+    }
+
+
 @app.post("/knowledge/ingest/pdf")
 async def ingest_pdf(
     pdf: UploadFile = File(...),
     replace_existing: bool = Form(True),
 ) -> dict[str, Any]:
     """Replace or append a PDF in the knowledge base."""
-    upload_path = settings.uploads_dir / f"{uuid.uuid4().hex}_{pdf.filename}"
+    filename = pdf.filename or "upload.pdf"
+    upload_path = settings.uploads_dir / f"{uuid.uuid4().hex}_{filename}"
     with open(upload_path, "wb") as f:
         shutil.copyfileobj(pdf.file, f)
 
-    store = get_store()
-    cleared_chunks = store.clear() if replace_existing else 0
-    chunks = ingest_pdf_document(upload_path, source_name=pdf.filename)
-    ids = store.ingest_documents(chunks)
-    return {
-        "ingested_chunks": len(ids),
-        "cleared_chunks": cleared_chunks,
-        "source": pdf.filename,
-    }
+    return await asyncio.to_thread(_ingest_pdf, upload_path, filename, replace_existing)
 
 
 @app.post("/knowledge/clear")
 async def clear_knowledge() -> dict[str, Any]:
     """Clear all indexed knowledge chunks."""
-    cleared_chunks = get_store().clear()
-    return {"cleared_chunks": cleared_chunks}
+    cleared = await asyncio.to_thread(get_store().clear)
+    return {"cleared_chunks": cleared}
+
+
+def _search_knowledge(query: str, top_k: int) -> dict[str, Any]:
+    """Synchronous helper for knowledge search."""
+    store = get_store()
+    results = store.hybrid_search(query, top_k=top_k)
+    return {"query": query, "results": results}
 
 
 @app.post("/knowledge/search")
@@ -360,9 +392,7 @@ async def search_knowledge(
     top_k: int = Form(5),
 ) -> dict[str, Any]:
     """Search the knowledge base."""
-    store = get_store()
-    results = store.hybrid_search(query, top_k=top_k)
-    return {"query": query, "results": results}
+    return await asyncio.to_thread(_search_knowledge, query, top_k)
 
 
 @app.post("/tts")
