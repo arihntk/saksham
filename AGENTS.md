@@ -89,7 +89,7 @@ Order: `ruff check .` → `mypy src/saksham/` → `uv run pytest`
 ## Deployment
 
 - **Backend**: Azure B2s VM, systemd (`deploy/saksham.service`), Caddy reverse proxy (`deploy/Caddyfile`). Bootstrap with `deploy/setup-azure-vps.sh`.
-- **Frontend**: Cloudflare Pages. Build: `cd frontend && npm ci && npm run build && wrangler pages deploy dist --project-name=saksham-frontend`
+- **Frontend**: Cloudflare Pages. Build: `cd frontend && npm ci && npm run build && wrangler pages deploy dist --project-name=saksham-india`
 - No CI workflows in this repo.
 
 ## Imports
