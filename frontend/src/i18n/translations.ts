@@ -64,7 +64,7 @@ const en: Dict = {
   "video.pipelineDetails": "Pipeline details",
 
   "video.youtubeDisabled": "YouTube detects the Azure VPS IP and blocks downloads with a 'Sign in to confirm you are not a bot' error. Upload your own video file instead. This project is backend-heavy and intended to run locally.",
-  "video.youtubeDisabledTitle": "Why can't I paste a YouTube link?",
+  "video.youtubeDisabledTitle": "Why we can't process YouTube links at the moment",
   "video.stage.starting": "Starting",
   "video.stage.preparing": "Preparing video",
   "video.stage.downloading": "Downloading video",
