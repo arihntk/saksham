@@ -88,7 +88,7 @@ async def _download_with_yt_dlp(url: str, output_dir: Path, cookie_file: Path | 
     output_template = str(output_dir / "%(title)s.%(ext)s")
 
     ydl_opts: dict[str, Any] = {
-        "format": "best[height<=720]",
+        "format": "best[ext=mp4]/best",
         "outtmpl": output_template,
         "noplaylist": True,
         "quiet": True,
@@ -132,6 +132,8 @@ async def _download_from_piped(url: str, output_dir: Path) -> Path:
             async with httpx.AsyncClient(timeout=20.0) as client:
                 resp = await client.get(api_url)
                 resp.raise_for_status()
+                if "application/json" not in resp.headers.get("content-type", ""):
+                    raise ValueError(f"Non-JSON response from Piped instance: {resp.text[:200]}")
                 data = resp.json()
 
             # Prefer a combined stream if available, otherwise fall back to any video stream.
@@ -171,6 +173,8 @@ async def _download_from_invidious(url: str, output_dir: Path) -> Path:
             async with httpx.AsyncClient(timeout=20.0) as client:
                 resp = await client.get(api_url)
                 resp.raise_for_status()
+                if "application/json" not in resp.headers.get("content-type", ""):
+                    raise ValueError(f"Non-JSON response from Invidious instance: {resp.text[:200]}")
                 data = resp.json()
 
             # formatStreams usually contains combined video+audio formats.

@@ -170,15 +170,19 @@ async def video_youtube(
     if language not in settings.supported_languages:
         raise HTTPException(status_code=400, detail="Unsupported language")
 
-    result = await process_video_lecture(
-        source=url,
-        language=language,
-        language_name=settings.supported_languages[language],
-        is_youtube=True,
-        prefer_local=prefer_local,
-        job_id=job_id or None,
-    )
-    return result
+    try:
+        result = await process_video_lecture(
+            source=url,
+            language=language,
+            language_name=settings.supported_languages[language],
+            is_youtube=True,
+            prefer_local=prefer_local,
+            job_id=job_id or None,
+        )
+        return result
+    except Exception as exc:
+        logger.exception("YouTube video processing failed: %s", exc)
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/video/upload")
