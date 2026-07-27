@@ -183,8 +183,8 @@ export default function VideoPanel() {
         <div className={panels.deployWarning}>
           <span className={panels.deployWarningIcon}>i</span>
           <div className={panels.deployWarningContent}>
-            <strong>{t("video.youtubeDisabledTitle")}</strong>
-            <p>{t("video.youtubeDisabled")}</p>
+            <strong>{t("video.processingDisabledTitle")}</strong>
+            <p>{t("video.processingDisabled")}</p>
           </div>
         </div>
 
@@ -194,7 +194,7 @@ export default function VideoPanel() {
           onChange={setSourceKind}
           options={[
             { value: "youtube", label: t("video.youtube"), disabled: true },
-            { value: "upload", label: t("video.upload") },
+            { value: "upload", label: t("video.upload"), disabled: true },
           ]}
         />
 
@@ -223,11 +223,12 @@ export default function VideoPanel() {
               onFile={setFile}
               title={t("video.dropVideo")}
               meta={t("video.videoFormats")}
+              disabled
             />
           </div>
         )}
 
-        <Button onClick={handleSubmit} loading={running} disabled={!backendOnline || sourceKind === "youtube"}>
+        <Button onClick={handleSubmit} loading={running} disabled={true}>
           {t("video.start")}
         </Button>
 
