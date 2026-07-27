@@ -39,13 +39,17 @@ class Settings(BaseSettings):
     litert_host: str = "http://localhost"
     litert_port: int = 8001
     litert_model: str = "gemma-4-E2B-it"
-    use_local_litert: bool = True
+    # Default to false so a 1GB Azure B2ats_v2 VM does not OOM-kill the service.
+    # Set to true only when running the separate LiteRT-LM server on :8001.
+    use_local_litert: bool = False
 
     # Hugging Face
     hf_token: str = ""
 
     # Embedding model
-    embedding_model: str = "litert-community/embeddinggemma-300m"
+    # Default to the lightweight MiniLM model so low-RAM deployments work out of
+    # the box. Override to embeddinggemma-300m (and VECTOR_SIZE=768) on 4GB+ VMs.
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     fallback_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
     # ASR
@@ -61,7 +65,8 @@ class Settings(BaseSettings):
 
     # RAG
     vector_collection_name: str = "saksham_knowledge"
-    vector_size: int = 768  # embeddinggemma-300m output dimension
+    # all-MiniLM-L6-v2 output dimension. Use 768 for embeddinggemma-300m.
+    vector_size: int = 384
     chunk_size: int = 1024
     chunk_overlap: int = 200
     top_k: int = 5
