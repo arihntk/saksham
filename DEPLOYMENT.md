@@ -1,19 +1,114 @@
 # Saksham Deployment Guide
 
-**Architecture:** Backend on Azure VM (systemd + Caddy) · Frontend on Cloudflare Pages
+**Recommended free-tier architecture:** Backend on Render or Railway · Frontend on Cloudflare Pages
+
+This backend now uses **Azure Speech-to-Text** for ASR and **Azure OpenAI embeddings** for vectors, so it fits on the Render/Railway free tier (~512 MB RAM) without PyTorch or local Whisper models.
 
 ---
 
-## Prerequisites
+## Quick start: Render / Railway free tier
+
+### What you need
+
+- [Render](https://render.com) or [Railway](https://railway.app) account
+- [Azure for Students](https://azure.microsoft.com/free/students/) (or any Azure subscription)
+- Cloudflare account
+- API keys: Google AI Studio (or OpenRouter), Azure Speech, Azure OpenAI
+
+### 1. Create Azure resources
+
+1. **Azure Speech**
+   - Azure portal → Create a resource → **Speech**
+   - Pricing tier: **Free F0** (5 audio hours/month)
+   - Note the **Key** and **Region/Location**
+
+2. **Azure OpenAI**
+   - Azure portal → Create a resource → **Azure OpenAI**
+   - Region: **East US** or **West Europe**
+   - Open [Azure AI Foundry](https://ai.azure.com) → Deployments → Deploy model
+   - Deploy `text-embedding-3-small`
+   - Note the **endpoint**, **key**, and **deployment name**
+
+### 2. Configure secrets on Render / Railway
+
+Create these environment variables in the Render/Railway dashboard:
+
+```env
+CORS_ORIGINS=https://saksham-india.pages.dev
+GOOGLE_AI_STUDIO_API_KEY=your_key
+GOOGLE_AI_STUDIO_API_KEY_2=optional_second_key
+GOOGLE_AI_STUDIO_API_KEY_3=optional_third_key
+GOOGLE_AI_STUDIO_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+
+AZURE_SPEECH_KEY=your_speech_key
+AZURE_SPEECH_REGION=eastus
+
+AZURE_OPENAI_API_KEY=your_azure_openai_key
+AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
+AZURE_OPENAI_EMBEDDING_DEPLOYMENT=text-embedding-3-small
+AZURE_OPENAI_API_VERSION=2023-05-15
+
+EMBEDDING_MODEL=azure-openai
+VECTOR_SIZE=1536
+USE_LOCAL_LITERT=false
+
+CHUNK_SIZE=512
+CHUNK_OVERLAP=128
+TOP_K=5
+```
+
+> **Google AI Studio region issue:** Google AI Studio may block Render/Railway or some Azure regions. If you get `User location is not supported`, switch the LLM provider to OpenRouter or deploy in a supported region.
+
+### 3. Deploy the backend
+
+**Render:**
+1. New → **Web Service** → Build and deploy from a Git repo
+2. Select the saksham repo
+3. Render reads `render.yaml` and uses the `Dockerfile`
+4. Wait for the build and health check on `/health`
+
+**Railway:**
+1. New Project → Deploy from GitHub repo
+2. Select the saksham repo
+3. Railway reads `railway.toml` and uses the `Dockerfile`
+4. Add the environment variables in Railway's Variables tab
+
+### 4. Deploy the frontend to Cloudflare Pages
+
+```bash
+cd frontend
+export VITE_API_BASE=https://your-backend-url.onrender.com  # or Railway URL
+npm ci
+npm run build
+npx wrangler pages deploy dist --project-name=saksham-india
+```
+
+Set `CORS_ORIGINS` on the backend to match the Cloudflare Pages URL.
+
+### 5. Free-tier limits
+
+| Resource | Limit |
+|---|---|
+| Render free web service | 512 MB RAM, sleeps after 15 min inactivity |
+| Railway free | ~$5 credit/month, shared CPU |
+| Azure Speech F0 | 5 audio hours/month |
+| Azure OpenAI | Pay-as-you-go; embeddings are very cheap |
+| Qdrant data | Ephemeral — re-upload documents after each deploy/restart |
+
+---
+
+## Original: Azure VM (systemd + Caddy)
+
+Use this if you prefer a persistent VM with full control.
+
+### Prerequisites
 
 - Azure free account
 - Cloudflare account
 - DuckDNS token
-- API keys (Google AI Studio x3, Hugging Face)
+- API keys (Google AI Studio x3, optionally Hugging Face for local fallback)
 
----
-
-## 1. Create the Azure VM
+### 1. Create the Azure VM
 
 [portal.azure.com](https://portal.azure.com) → **Virtual machines** → **Create** → **Azure virtual machine**
 
@@ -26,7 +121,7 @@
 | Auth | **SSH public key** |
 | Inbound ports | SSH (22), HTTP (80), HTTPS (443) |
 
-> **RAM note:** 1 GiB is tight. The app uses `tiny` Whisper model and cloud LLM only (no local LiteRT-LM). Video dubbing is capped at 60s. Expect ~500 MB free after OS + services.
+> **RAM note:** 1 GiB is tight. The app uses Azure Speech-to-Text and Azure OpenAI embeddings (no local Whisper/PyTorch) plus cloud LLM only (no local LiteRT-LM). Video dubbing is capped at 60s. Expect ~500 MB free after OS + services.
 
 Generate a key if needed:
 
@@ -72,15 +167,28 @@ GOOGLE_AI_STUDIO_API_KEY=key_1
 GOOGLE_AI_STUDIO_API_KEY_2=key_2
 GOOGLE_AI_STUDIO_API_KEY_3=key_3
 GOOGLE_AI_STUDIO_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-HF_TOKEN=your_token
+
 # Your Cloudflare Pages frontend URL, not the backend domain
 CORS_ORIGINS=https://saksham-india.pages.dev
 
 # 1GB RAM settings (keep local inference disabled)
 USE_LOCAL_LITERT=false
-EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
-VECTOR_SIZE=384
-WHISPER_MODEL_SIZE=tiny
+
+# Azure Speech-to-Text (replaces local Whisper)
+AZURE_SPEECH_KEY=your_speech_key
+AZURE_SPEECH_REGION=eastus
+
+# Azure OpenAI embeddings (avoids PyTorch RAM)
+AZURE_OPENAI_API_KEY=your_azure_openai_key
+AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
+AZURE_OPENAI_EMBEDDING_DEPLOYMENT=text-embedding-3-small
+AZURE_OPENAI_API_VERSION=2023-05-15
+EMBEDDING_MODEL=azure-openai
+VECTOR_SIZE=1536
+
+# Local fallback (only used if Azure OpenAI fails; requires PyTorch)
+FALLBACK_EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+HF_TOKEN=your_token
 
 # YouTube downloads (only needed if you use /video/youtube)
 # Export cookies from a signed-in browser and upload to the VM.
@@ -179,13 +287,17 @@ Fix on the VM:
 sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
 sudo mkswap /swapfile && sudo swapon /swapfile
 
-# 2. Disable local LiteRT-LM and use the smaller embedding model
+# 2. Disable local LiteRT-LM and use Azure-managed models
 sudo nano /opt/saksham/.env
 # Set:
 #   USE_LOCAL_LITERT=false
-#   EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
-#   VECTOR_SIZE=384
-#   WHISPER_MODEL_SIZE=tiny
+#   EMBEDDING_MODEL=azure-openai
+#   VECTOR_SIZE=1536
+#   AZURE_SPEECH_KEY=...
+#   AZURE_SPEECH_REGION=...
+#   AZURE_OPENAI_API_KEY=...
+#   AZURE_OPENAI_ENDPOINT=...
+#   AZURE_OPENAI_EMBEDDING_DEPLOYMENT=text-embedding-3-small
 
 # 3. Recreate the Qdrant shard because the vector dimension changed
 sudo rm -rf /opt/saksham/qdrant_edge_data
