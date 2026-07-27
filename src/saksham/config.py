@@ -57,6 +57,19 @@ class Settings(BaseSettings):
     # YouTube blocks cloud/VPS IPs as bots; cookies usually bypass this.
     youtube_cookie_file: Path | None = None
 
+    # Fallback public Piped / Invidious instances used when yt-dlp is blocked.
+    # These are shared public proxies; reliability varies.
+    piped_instances: list[str] = [
+        "https://pipedapi.kavin.rocks",
+        "https://api.piped.projectadmin.net",
+        "https://pipedapi.moomoo.me",
+    ]
+    invidious_instances: list[str] = [
+        "https://vid.puffyan.us",
+        "https://y.com.sb",
+        "https://iv.nboeck.de",
+    ]
+
     # ASR
     whisper_model_size: str = "tiny"  # tiny/base/small/medium/large-v3
 

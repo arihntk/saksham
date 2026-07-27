@@ -222,6 +222,13 @@ YouTube blocks cloud/VPS IP addresses as bots. You need to provide cookies from 
 
 Cookies expire periodically, so you may need to re-export them every few weeks.
 
+If cookies are not configured or expire, the backend automatically falls back to public **Piped** and **Invidious** instances. These are shared proxies, so reliability varies. You can override the instance lists in `/opt/saksham/.env`:
+
+```env
+PIPED_INSTANCES=https://pipedapi.kavin.rocks,https://api.piped.projectadmin.net
+INVIDIOUS_INSTANCES=https://vid.puffyan.us,https://y.com.sb
+```
+
 ### `curl https://<domain>/health` hangs or returns nothing
 
 1. Check the service is stable (not in a crash loop):

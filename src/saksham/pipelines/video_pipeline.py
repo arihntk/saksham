@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from pathlib import Path
 from typing import Any
 
 import aiofiles
+import httpx
 from yt_dlp import YoutubeDL
 
 from saksham.audio.asr import transcribe_audio
@@ -65,8 +67,23 @@ async def probe_duration(media_path: Path) -> float:
         raise RuntimeError(f"Could not read duration for {media_path}") from exc
 
 
-async def download_youtube_video(url: str, output_dir: Path) -> Path:
-    """Download a YouTube video to the output directory."""
+def _extract_youtube_video_id(url: str) -> str | None:
+    """Extract the 11-character YouTube video ID from a URL."""
+    patterns = [
+        r"(?:v=|\/)([0-9A-Za-z_-]{11}).*",
+        r"(?:embed\/)([0-9A-Za-z_-]{11})",
+        r"(?:youtu\.be\/)([0-9A-Za-z_-]{11})",
+        r"^([0-9A-Za-z_-]{11})$",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, url)
+        if match:
+            return match.group(1)
+    return None
+
+
+async def _download_with_yt_dlp(url: str, output_dir: Path, cookie_file: Path | None) -> Path:
+    """Download a YouTube video using yt-dlp."""
     output_dir.mkdir(parents=True, exist_ok=True)
     output_template = str(output_dir / "%(title)s.%(ext)s")
 
@@ -82,16 +99,135 @@ async def download_youtube_video(url: str, output_dir: Path) -> Path:
         ),
     }
 
-    cookie_file = settings.youtube_cookie_file
-    if cookie_file and Path(cookie_file).exists():
+    if cookie_file and cookie_file.exists():
         ydl_opts["cookiefile"] = str(cookie_file)
-    elif cookie_file:
-        logger.warning("YouTube cookie file configured but not found: %s", cookie_file)
 
     with YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
         downloaded_path = Path(ydl.prepare_filename(info))
         return downloaded_path
+
+
+async def _download_stream(url: str, output_path: Path, timeout: float = 120.0) -> Path:
+    """Download a media file from a direct URL and save it to disk."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
+        async with client.stream("GET", url, headers={"User-Agent": "Mozilla/5.0"}) as response:
+            response.raise_for_status()
+            async with aiofiles.open(output_path, "wb") as f:
+                async for chunk in response.aiter_bytes(chunk_size=8192):
+                    await f.write(chunk)
+    return output_path
+
+
+async def _download_from_piped(url: str, output_dir: Path) -> Path:
+    """Download a YouTube video via a public Piped instance."""
+    video_id = _extract_youtube_video_id(url)
+    if not video_id:
+        raise ValueError("Could not extract YouTube video ID")
+
+    for instance in settings.piped_instances:
+        try:
+            api_url = f"{instance}/streams/{video_id}"
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.get(api_url)
+                resp.raise_for_status()
+                data = resp.json()
+
+            # Prefer a combined stream if available, otherwise fall back to any video stream.
+            stream_url: str | None = None
+            for stream in data.get("videoStreams", []):
+                if stream.get("url") and not stream.get("videoOnly", True):
+                    stream_url = stream["url"]
+                    break
+            if not stream_url:
+                for stream in data.get("videoStreams", []):
+                    if stream.get("url"):
+                        stream_url = stream["url"]
+                        break
+
+            if not stream_url:
+                continue
+
+            title = re.sub(r"[^\w\-_.]", "_", data.get("title", video_id))[:80]
+            output_path = output_dir / f"{title}_{video_id}.mp4"
+            return await _download_stream(stream_url, output_path)
+        except Exception as exc:
+            logger.warning("Piped instance %s failed: %s", instance, exc)
+            continue
+
+    raise RuntimeError("All Piped instances failed")
+
+
+async def _download_from_invidious(url: str, output_dir: Path) -> Path:
+    """Download a YouTube video via a public Invidious instance."""
+    video_id = _extract_youtube_video_id(url)
+    if not video_id:
+        raise ValueError("Could not extract YouTube video ID")
+
+    for instance in settings.invidious_instances:
+        try:
+            api_url = f"{instance}/api/v1/videos/{video_id}"
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.get(api_url)
+                resp.raise_for_status()
+                data = resp.json()
+
+            # formatStreams usually contains combined video+audio formats.
+            stream_url: str | None = None
+            for stream in data.get("formatStreams", []):
+                if stream.get("url"):
+                    stream_url = stream["url"]
+                    break
+
+            if not stream_url:
+                continue
+
+            title = re.sub(r"[^\w\-_.]", "_", data.get("title", video_id))[:80]
+            output_path = output_dir / f"{title}_{video_id}.mp4"
+            return await _download_stream(stream_url, output_path)
+        except Exception as exc:
+            logger.warning("Invidious instance %s failed: %s", instance, exc)
+            continue
+
+    raise RuntimeError("All Invidious instances failed")
+
+
+async def download_youtube_video(url: str, output_dir: Path) -> Path:
+    """Download a YouTube video, falling back through multiple methods."""
+    cookie_file = settings.youtube_cookie_file
+    cookie_file_exists = cookie_file and cookie_file.exists()
+
+    # 1. yt-dlp with cookies.
+    if cookie_file_exists:
+        try:
+            logger.info("Trying yt-dlp with cookies")
+            return await _download_with_yt_dlp(url, output_dir, cookie_file)
+        except Exception as exc:
+            logger.warning("yt-dlp with cookies failed: %s", exc)
+
+    # 2. yt-dlp without cookies.
+    try:
+        logger.info("Trying yt-dlp without cookies")
+        return await _download_with_yt_dlp(url, output_dir, None)
+    except Exception as exc:
+        logger.warning("yt-dlp without cookies failed: %s", exc)
+
+    # 3. Public Piped instances.
+    try:
+        logger.info("Trying Piped fallback")
+        return await _download_from_piped(url, output_dir)
+    except Exception as exc:
+        logger.warning("Piped fallback failed: %s", exc)
+
+    # 4. Public Invidious instances.
+    try:
+        logger.info("Trying Invidious fallback")
+        return await _download_from_invidious(url, output_dir)
+    except Exception as exc:
+        logger.warning("Invidious fallback failed: %s", exc)
+
+    raise RuntimeError("All YouTube download methods failed")
 
 
 async def extract_audio(video_path: Path, audio_path: Path) -> Path:
