@@ -69,15 +69,27 @@ def _find_font_path(language: str) -> str | None:
     return None
 
 
-def _register_font(page: fitz.Page, language: str) -> str:
+# Cache Font objects by path so we don't reload the TTF for every page.
+_FONT_CACHE: dict[str | None, fitz.Font] = {}
+
+
+def _get_font(font_path: str | None) -> fitz.Font:
+    if font_path not in _FONT_CACHE:
+        _FONT_CACHE[font_path] = (
+            fitz.Font(fontfile=font_path) if font_path else fitz.Font(fontname="helv")
+        )
+    return _FONT_CACHE[font_path]
+
+
+def _register_font(page: fitz.Page, language: str) -> tuple[str, fitz.Font]:
     font_path = _find_font_path(language)
     if font_path:
         try:
             page.insert_font(fontname="CustF", fontfile=font_path)
-            return "CustF"
+            return "CustF", _get_font(font_path)
         except Exception as exc:
             logger.debug("Font registration failed: %s", exc)
-    return "helv"
+    return "helv", _get_font(None)
 
 
 def _load_prompt() -> str:
@@ -146,7 +158,7 @@ async def convert_pdf_to_translated_pdf(
         new_page = output_doc.new_page(width=rect.width, height=rect.height)
         new_page.insert_image(rect, stream=img_bytes)
 
-        font_name = _register_font(new_page, language)
+        font_name, font_obj = _register_font(new_page, language)
 
         blocks = page.get_text("blocks")
         for block in blocks:
@@ -182,11 +194,11 @@ async def convert_pdf_to_translated_pdf(
             block_h = y1 - y0
             base_size = min(block_h * 0.8, 13)
 
-            text_w = fitz.get_text_length(translation, fontname=font_name, fontsize=base_size)
+            text_w = font_obj.text_length(translation, fontsize=base_size)
             if text_w > block_w and block_w > 0:
                 base_size *= block_w / text_w
 
-            line_h = fitz.get_text_length("Ay", fontname=font_name, fontsize=base_size) * 0.55
+            line_h = font_obj.text_length("Ay", fontsize=base_size) * 0.55
             max_lines = max(1, int(block_h / line_h)) if line_h > 0 else 1
             est_lines = max(1, text_w / block_w) if block_w > 0 else 1
             if est_lines > max_lines:
