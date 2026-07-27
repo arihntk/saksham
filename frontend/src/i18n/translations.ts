@@ -63,6 +63,8 @@ const en: Dict = {
   "video.segments": "Segments",
   "video.pipelineDetails": "Pipeline details",
 
+  "video.youtubeDisabled": "YouTube URL downloads are disabled on this cloud deployment. YouTube detects the Azure VPS IP and blocks downloads with a 'Sign in to confirm you're not a bot' error. Upload your own video file instead — this project is backend-heavy and intended to run locally; cloud deployment is limited.",
+  "video.youtubeDisabledTitle": "Why can't I paste a YouTube link?",
   "video.stage.starting": "Starting",
   "video.stage.preparing": "Preparing video",
   "video.stage.downloading": "Downloading video",

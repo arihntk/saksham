@@ -100,7 +100,7 @@ export default function VideoPanel() {
   const { t } = useI18n();
   const { phase, percent, stageKey, detail, result, error, start } = useVideoJob();
 
-  const [sourceKind, setSourceKind] = useState<Source>("youtube");
+  const [sourceKind, setSourceKind] = useState<Source>("upload");
   const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const notified = useRef(false);
@@ -179,12 +179,17 @@ export default function VideoPanel() {
       )}
 
       <Card>
+        <div className={panels.deployWarning}>
+          <strong>{t("video.youtubeDisabledTitle")}</strong>
+          <p>{t("video.youtubeDisabled")}</p>
+        </div>
+
         <Segmented<Source>
           ariaLabel={t("video.source")}
           value={sourceKind}
           onChange={setSourceKind}
           options={[
-            { value: "youtube", label: t("video.youtube") },
+            { value: "youtube", label: t("video.youtube"), disabled: true },
             { value: "upload", label: t("video.upload") },
           ]}
         />
@@ -200,8 +205,11 @@ export default function VideoPanel() {
               type="url"
               placeholder="https://www.youtube.com/watch?v=..."
               value={url}
+              disabled
+              readOnly
               onChange={(event) => setUrl(event.target.value)}
             />
+            <p className={panels.constraintNote}>{t("video.youtubeDisabled")}</p>
           </div>
         ) : (
           <div className={panels.field}>
@@ -216,7 +224,7 @@ export default function VideoPanel() {
           </div>
         )}
 
-        <Button onClick={handleSubmit} loading={running} disabled={!backendOnline}>
+        <Button onClick={handleSubmit} loading={running} disabled={!backendOnline || sourceKind === "youtube"}>
           {t("video.start")}
         </Button>
 

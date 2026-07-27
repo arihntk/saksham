@@ -152,6 +152,28 @@
   line-height: 1.4;
 }
 
+.deployWarning {
+  padding: var(--space-3) var(--space-4);
+  background: var(--warning-soft, #fff7ed);
+  border: 1px solid var(--warning, #f59e0b);
+  border-radius: var(--radius-sm);
+  color: var(--warning-text, #92400e);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.deployWarning strong {
+  font-weight: 600;
+}
+
+.deployWarning p {
+  margin: 0;
+}
+
+.deployWarning p + p {
+  margin-top: var(--space-2);
+}
+
 .pdfViewer {
   width: 100%;
   height: 70vh;

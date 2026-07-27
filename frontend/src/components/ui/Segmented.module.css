@@ -30,3 +30,12 @@
   color: var(--brand);
   box-shadow: var(--shadow-sm);
 }
+
+.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.disabled:hover {
+  color: var(--text-muted);
+}
