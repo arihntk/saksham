@@ -65,8 +65,8 @@ const en: Dict = {
   "video.segments": "Segments",
   "video.pipelineDetails": "Pipeline details",
 
-  "video.youtubeDisabled": "YouTube detects the Azure VPS IP and blocks downloads with a 'Sign in to confirm you are not a bot' error. Upload your own video file instead. This project is backend-heavy and intended to run locally.",
-  "video.youtubeDisabledTitle": "Why we can't process YouTube links at the moment",
+  "video.processingDisabled": "The full video processing pipeline (audio extraction, transcription, translation, TTS synthesis, and final merge) is CPU and storage intensive, so it is disabled on the live deployment to fit the current VPS plan. Run the project locally with the backend to use video dubbing.",
+  "video.processingDisabledTitle": "Video processing is disabled on this deployment",
   "video.stage.starting": "Starting",
   "video.stage.preparing": "Preparing video",
   "video.stage.downloading": "Downloading video",
@@ -209,6 +209,8 @@ const hi: Dict = {
   "video.segments": "खंड",
   "video.pipelineDetails": "पाइपलाइन विवरण",
 
+  "video.processingDisabled": "पूरा video processing pipeline — audio extraction, transcription, translation, TTS synthesis, और final merge — CPU और storage के लिए भारी है, इसलिए current VPS plan में फिट होने के लिए live deployment पर disabled है। Video dubbing के लिए project को backend के साथ locally चलाएँ।",
+  "video.processingDisabledTitle": "इस deployment पर video processing disabled है",
   "video.stage.starting": "शुरू हो रहा है",
   "video.stage.preparing": "वीडियो तैयार किया जा रहा है",
   "video.stage.downloading": "वीडियो डाउनलोड हो रहा है",
@@ -351,6 +353,8 @@ const bn: Dict = {
   "video.segments": "অংশ",
   "video.pipelineDetails": "পাইপলাইন বিবরণ",
 
+  "video.processingDisabled": "সম্পূর্ণ video processing pipeline — audio extraction, transcription, translation, TTS synthesis, এবং final merge — CPU এবং storage-এর জন্য বেশি ব্যবহার করে, তাই current VPS plan-এ ফিট করতে live deployment-এ disabled করা আছে। Video dubbing-এর জন্য backend-সহ project locally চালান।",
+  "video.processingDisabledTitle": "এই deployment-এ video processing disabled আছে",
   "video.stage.starting": "শুরু হচ্ছে",
   "video.stage.preparing": "ভিডিও প্রস্তুত হচ্ছে",
   "video.stage.downloading": "ভিডিও ডাউনলোড হচ্ছে",
@@ -493,6 +497,8 @@ const ta: Dict = {
   "video.segments": "பகுதிகள்",
   "video.pipelineDetails": "பைப்லைன் விவரங்கள்",
 
+  "video.processingDisabled": "முழு video processing pipeline — audio extraction, transcription, translation, TTS synthesis, மற்றும் final merge — CPU மற்றும் storage-ஐ அதிகம் பயன்படுத்துவதால், current VPS plan-க்கு பொருந்த live deployment-ல் disabled செய்யப்பட்டுள்ளது. Video dubbing-க்கு backend-உடன் project-ஐ locally இயக்கவும்.",
+  "video.processingDisabledTitle": "இந்த deployment-ல் video processing disabled",
   "video.stage.starting": "தொடங்குகிறது",
   "video.stage.preparing": "வீடியோ தயாராகிறது",
   "video.stage.downloading": "வீடியோ பதிவிறக்கப்படுகிறது",
