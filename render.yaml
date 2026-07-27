@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: saksham-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: CORS_ORIGINS
+        value: "https://saksham-india.pages.dev"
+      - key: EMBEDDING_MODEL
+        value: "azure-openai"
+      - key: VECTOR_SIZE
+        value: "1536"
+    healthCheckPath: /health
