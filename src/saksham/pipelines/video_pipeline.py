@@ -103,6 +103,7 @@ async def _download_with_yt_dlp(url: str, output_dir: Path, cookie_file: Path | 
         ydl_opts["cookiefile"] = str(cookie_file)
 
     # YouTube now requires po_token + visitor_data alongside cookies on many IPs.
+    # yt-dlp expects po_token in the format "CLIENT+TOKEN" (e.g. "web+TOKEN").
     po_token = settings.youtube_po_token
     visitor_data = settings.youtube_visitor_data
     if po_token or visitor_data:
@@ -112,7 +113,8 @@ async def _download_with_yt_dlp(url: str, output_dir: Path, cookie_file: Path | 
             }
         }
         if po_token:
-            ydl_opts["extractor_args"]["youtube"]["po_token"] = [po_token]
+            formatted_po_token = po_token if "+" in po_token else f"web+{po_token}"
+            ydl_opts["extractor_args"]["youtube"]["po_token"] = [formatted_po_token]
         if visitor_data:
             ydl_opts["extractor_args"]["youtube"]["visitor_data"] = [visitor_data]
 
