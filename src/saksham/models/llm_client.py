@@ -249,6 +249,26 @@ class RotatingLLMClient:
                     )
                 )
 
+        # Generic OpenAI-compatible providers (e.g. Groq, OpenRouter)
+        if settings.groq_api_key:
+            self.providers.append(
+                OpenAICompatibleProvider(
+                    name="openai-compatible-1",
+                    api_key=settings.groq_api_key,
+                    base_url=settings.groq_base_url,
+                    default_model=settings.groq_model,
+                )
+            )
+        if settings.openrouter_api_key:
+            self.providers.append(
+                OpenAICompatibleProvider(
+                    name="openai-compatible-2",
+                    api_key=settings.openrouter_api_key,
+                    base_url=settings.openrouter_base_url,
+                    default_model=settings.openrouter_model,
+                )
+            )
+
         # Local LiteRT-LM
         self.local_provider = LocalLiteRTProvider(
             base_url=settings.litert_base_url,

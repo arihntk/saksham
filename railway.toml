@@ -11,6 +11,10 @@ restartPolicyMaxRetries = 3
 
 [deploy.env]
 PYTHONUNBUFFERED = "1"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1/"
+GROQ_MODEL = "openai/gpt-oss-120b"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1/"
+OPENROUTER_MODEL = "openai/gpt-oss-120b"
 EMBEDDING_MODEL = "azure-openai"
 VECTOR_SIZE = "1536"
 DISABLE_VIDEO_PROCESSING = "true"

@@ -37,6 +37,16 @@ class Settings(BaseSettings):
     google_ai_studio_api_key_3: str = ""
     google_ai_studio_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
+    # Groq (OpenAI-compatible API; useful when Google AI Studio is region-blocked)
+    groq_api_key: str = ""
+    groq_base_url: str = "https://api.groq.com/openai/v1/"
+    groq_model: str = "openai/gpt-oss-120b"
+
+    # OpenRouter (OpenAI-compatible API; alternative when Google AI Studio is blocked)
+    openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1/"
+    openrouter_model: str = "openai/gpt-oss-120b"
+
     # Local LiteRT-LM (runs on its own port, separate from the API server)
     litert_host: str = "http://localhost"
     litert_port: int = 8001
