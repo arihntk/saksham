@@ -7,12 +7,13 @@ FROM python:3.11-slim
 WORKDIR /app
 
 # Install ffmpeg (video pipeline) and Azure Speech SDK native dependencies.
+# libicu-dev pulls in the correct ICU runtime for the base image Debian version.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     libssl3 \
     libasound2 \
     libpulse0 \
-    libicu72 \
+    libicu-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy package metadata and source.
