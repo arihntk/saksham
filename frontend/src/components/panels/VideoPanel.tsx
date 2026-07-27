@@ -209,7 +209,6 @@ export default function VideoPanel() {
               readOnly
               onChange={(event) => setUrl(event.target.value)}
             />
-            <p className={panels.constraintNote}>{t("video.youtubeDisabled")}</p>
           </div>
         ) : (
           <div className={panels.field}>
