@@ -65,6 +65,12 @@ class Settings(BaseSettings):
         "https://pipedapi.moomoo.me",
     ]
     invidious_instances: list[str] = [
+        "https://invidious.nerdvpn.de",
+        "https://invidious.f5.si",
+        "https://inv.nadeko.net",
+        "https://invidious.tiekoetter.com",
+        "https://yt.chocolatemoo53.com",
+        "https://inv.zoomerville.com",
         "https://vid.puffyan.us",
         "https://y.com.sb",
         "https://iv.nboeck.de",
