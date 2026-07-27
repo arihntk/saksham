@@ -48,7 +48,7 @@ class DoubtAgent:
 
         # Step 1: retrieve relevant context
         if job_id:
-            set_progress(job_id, "retrieving", stage="retrieving")
+            set_progress(job_id, "retrieving")
         results = self.store.hybrid_search(question, top_k=settings.top_k)
         context = [
             (
