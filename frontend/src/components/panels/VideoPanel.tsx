@@ -282,6 +282,9 @@ export default function VideoPanel() {
 
       <PipelineArchitecture title={t("video.pipelineDetails")} diagram={VIDEO_DIAGRAM} specs={VIDEO_SPECS} />
       <FineTuningNote title={t("video.fineTuning")} sections={VIDEO_FT} t={t} />
+      <Card title={t("video.onDeviceTitle")}>
+        <div className={panels.snippet} dangerouslySetInnerHTML={{ __html: t("video.onDeviceNote") }} />
+      </Card>
     </>
   );
 }

@@ -348,6 +348,9 @@ export default function DoubtPanel() {
 
       <PipelineArchitecture title={t("doubt.pipelineArchitecture")} diagram={DOUBT_DIAGRAM} specs={DOUBT_SPECS} />
       <FineTuningNote title={t("doubt.fineTuning")} sections={DOUBT_FT} t={t} />
+      <Card title={t("doubt.onDeviceTitle")}>
+        <div className={panels.snippet} dangerouslySetInnerHTML={{ __html: t("doubt.onDeviceNote") }} />
+      </Card>
     </>
   );
 }

@@ -22,9 +22,10 @@ Saksham helps rural students understand English educational content by translati
 9. [Deployment](#deployment)
    - [Render / Railway Free Tier](#render--railway-free-tier)
    - [Azure VM](#azure-vm)
-10. [Roadblocks Faced & How We Solved Them](#roadblocks-faced--how-we-solved-them)
-11. [API Endpoints](#api-endpoints)
-12. [License](#license)
+10. [On-Device Deployment: Gemma 2B/4B for Offline Use](#on-device-deployment-gemma-2b4b-for-offline-use)
+11. [Roadblocks Faced & How We Solved Them](#roadblocks-faced--how-we-solved-them)
+12. [API Endpoints](#api-endpoints)
+13. [License](#license)
 
 ---
 
@@ -455,6 +456,56 @@ npx wrangler pages deploy dist --project-name=saksham-india
 For persistent storage and full video processing, deploy on an Azure B2s (4 GB RAM) or larger VM with Caddy and systemd. See **[DEPLOYMENT.md](DEPLOYMENT.md)** for the full step-by-step guide.
 
 ---
+
+## On-Device Deployment: Gemma 2B/4B for Offline Use
+
+Saksham is built for rural India, where internet connectivity is often unreliable, expensive, or unavailable entirely. While the cloud-hosted **Gemma 4 31B** model gives the highest accuracy, the smaller **Gemma 4 E2B (~2B)** and **E4B (~4B)** variants can run directly on student devices, enabling a fully offline mode.
+
+### Why On-Device Inference Matters
+
+- **No internet required**: Once the model is downloaded, every core feature — doubt solving, PDF study-material translation, and even segment-by-segment video translation — can work without any network connection.
+- **Low-cost hardware**: A 4–6 GB Android phone or an entry-level Raspberry Pi 4/5 is enough to run the E2B model comfortably, and the E4B model fits on phones with 6–8 GB RAM.
+- **Data privacy**: Student questions and uploaded PDFs never leave the device, which is critical for schools with strict data policies or sensitive exam material.
+- **Consistent access**: Offline inference removes dependency on cloud API uptime, quota limits, and regional blocking issues.
+
+### Device Compatibility
+
+| Device | Suitable Model | Approximate RAM | Notes |
+|---|---|---|---|
+| Raspberry Pi 4/5 (4 GB) | Gemma 4 E2B | 2.5–3.5 GB | Works with quantized weights; slower but usable for text doubts |
+| Mid-range Android phone (4–6 GB RAM) | Gemma 4 E2B | 2.5–3.5 GB | Best for voice-to-text doubts and short translations |
+| Mid-range phone / budget laptop (6–8 GB RAM) | Gemma 4 E4B | 4–5 GB | Good balance of speed and quality for PDFs and study material |
+| Higher-end phone / laptop (8 GB+) | Gemma 4 E4B | 5–7 GB | Smoother multi-turn doubt solving and longer context |
+
+### Why Gemma 2B/4B Is Ideal for Saksham
+
+Gemma 4's **high intelligence per parameter** makes the small variants surprisingly capable for bilingual hybrid translation. They reliably preserve English technical terms — like `self attention` (attention अपना आप), `photosynthesis` (prakaash-saṃsleṣaṇ), and `Pythagoras theorem` (Pythagoras theorem) — while adding simple regional-language explanations. This density is essential for low-resource environments where every megabyte of RAM and every watt of battery matters.
+
+### Deployment via LiteRT-LM
+
+We use **LiteRT-LM** to serve Gemma 4 E2B/E4B locally. The backend's `RotatingLLMClient` can automatically fall back to the local endpoint when cloud providers are unreachable or when `USE_LOCAL_LITERT=true` is set.
+
+- Download the `.litertlm` checkpoint for the desired size.
+- Serve it with `litert-lm` on `localhost:8001`.
+- The FastAPI backend probes `/models` with a health cache and treats the local model as a first-class provider.
+
+### Trade-offs vs. Cloud 31B
+
+| Factor | Local E2B/E4B | Cloud Gemma 4 31B |
+|---|---|---|
+| **Accuracy** | Good for short answers and simple translations | Best for complex reasoning, long context, and nuanced citations |
+| **Latency** | Depends on device; slower on phones | Fast, GPU-backed |
+| **Cost** | Zero ongoing cost; one-time download | Pay-per-use API |
+| **Offline** | Yes | No |
+| **Context length** | Shorter effective context | Longer context window |
+
+### Local Embeddings
+
+Embedding models also run offline. We use **google/embeddinggemma-300m** as the first choice, and **all-MiniLM-L6-v2** as a robust fallback. Both are lightweight enough to run on the same low-resource devices, so the RAG doubt solver can retrieve relevant textbook chunks without any network call.
+
+### Recommended Setup
+
+For a school with no internet, start with the E2B model on an old Android phone or Raspberry Pi. It handles short doubts and simple study-material translation. Add a 6–8 GB phone running E4B for the best offline experience across all three features. Keep the cloud 31B endpoint as a fallback for complex, high-stakes questions.
 
 ## Roadblocks Faced & How We Solved Them
 

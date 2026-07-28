@@ -137,6 +137,13 @@ const en: Dict = {
   "study.fineTuning.datasets": "Datasets",
   "study.fineTuning.cost": "Cost (one-time)",
 
+  "video.onDeviceTitle": "On-device deployment",
+  "video.onDeviceNote": "• <strong>Edge capable:</strong> Gemma 2B and Gemma 4B models can run on medium-end mobile phones (4–6GB RAM) and low-end CPUs like Raspberry Pi.<br/>• <strong>Offline use:</strong> This enables offline use when there is no internet to reach the server.<br/>• <strong>Ideal fit:</strong> Their high intelligence per parameter density makes them ideal for Saksham's bilingual hybrid translation use case in rural India.<br/>• <strong>Local embeddings:</strong> google/embeddinggemma-300m or all-MiniLM-L6-v2.",
+  "doubt.onDeviceTitle": "On-device deployment",
+  "doubt.onDeviceNote": "• <strong>Edge capable:</strong> Gemma 2B and Gemma 4B models can run on medium-end mobile phones (4–6GB RAM) and low-end CPUs like Raspberry Pi.<br/>• <strong>Offline use:</strong> This enables offline use when there is no internet to reach the server.<br/>• <strong>Ideal fit:</strong> Their high intelligence per parameter density makes them ideal for Saksham's bilingual hybrid translation use case in rural India.<br/>• <strong>Local embeddings:</strong> google/embeddinggemma-300m or all-MiniLM-L6-v2.",
+  "study.onDeviceTitle": "On-device deployment",
+  "study.onDeviceNote": "• <strong>Edge capable:</strong> Gemma 2B and Gemma 4B models can run on medium-end mobile phones (4–6GB RAM) and low-end CPUs like Raspberry Pi.<br/>• <strong>Offline use:</strong> This enables offline use when there is no internet to reach the server.<br/>• <strong>Ideal fit:</strong> Their high intelligence per parameter density makes them ideal for Saksham's bilingual hybrid translation use case in rural India.<br/>• <strong>Local embeddings:</strong> google/embeddinggemma-300m or all-MiniLM-L6-v2.",
+
   "study.title": "PDF → Structured Notes",
   "study.pdf": "PDF",
   "study.dropPdf": "Drop PDF or click to browse",
@@ -281,6 +288,13 @@ const hi: Dict = {
   "study.fineTuning.technique": "तकनीक",
   "study.fineTuning.datasets": "डेटासेट",
   "study.fineTuning.cost": "लागत (एक बार)",
+
+  "video.onDeviceTitle": "डिवाइस पर तैनाती",
+  "video.onDeviceNote": "• <strong>एज क्षमता:</strong> Gemma 2B और Gemma 4B models मध्यम-श्रेणी के mobile phones (4-6GB RAM) और Raspberry Pi जैसे low-end CPUs पर चल सकते हैं।<br/>• <strong>ऑफ़लाइन उपयोग:</strong> जब internet न हो और server तक पहुँच न हो, तब यह offline use सक्षम बनाता है।<br/>• <strong>आदर्श फ़िट:</strong> उनकी high intelligence per parameter density Saksham के bilingual hybrid translation use case के लिए rural India में आदर्श बनाती है।<br/>• <strong>स्थानीय embeddings:</strong> google/embeddinggemma-300m या all-MiniLM-L6-v2।",
+  "doubt.onDeviceTitle": "डिवाइस पर तैनाती",
+  "doubt.onDeviceNote": "• <strong>एज क्षमता:</strong> Gemma 2B और Gemma 4B models मध्यम-श्रेणी के mobile phones (4-6GB RAM) और Raspberry Pi जैसे low-end CPUs पर चल सकते हैं।<br/>• <strong>ऑफ़लाइन उपयोग:</strong> जब internet न हो और server तक पहुँच न हो, तब यह offline use सक्षम बनाता है।<br/>• <strong>आदर्श फ़िट:</strong> उनकी high intelligence per parameter density Saksham के bilingual hybrid translation use case के लिए rural India में आदर्श बनाती है।<br/>• <strong>स्थानीय embeddings:</strong> google/embeddinggemma-300m या all-MiniLM-L6-v2।",
+  "study.onDeviceTitle": "डिवाइस पर तैनाती",
+  "study.onDeviceNote": "• <strong>एज क्षमता:</strong> Gemma 2B और Gemma 4B models मध्यम-श्रेणी के mobile phones (4-6GB RAM) और Raspberry Pi जैसे low-end CPUs पर चल सकते हैं।<br/>• <strong>ऑफ़लाइन उपयोग:</strong> जब internet न हो और server तक पहुँच न हो, तब यह offline use सक्षम बनाता है।<br/>• <strong>आदर्श फ़िट:</strong> उनकी high intelligence per parameter density Saksham के bilingual hybrid translation use case के लिए rural India में आदर्श बनाती है।<br/>• <strong>स्थानीय embeddings:</strong> google/embeddinggemma-300m या all-MiniLM-L6-v2।",
 
   "study.title": "PDF → हाइब्रिड HTML कनवर्टर",
   "study.pdf": "PDF",
@@ -427,6 +441,13 @@ const bn: Dict = {
   "study.fineTuning.datasets": "ডেটাসেট",
   "study.fineTuning.cost": "খরচ (একবার)",
 
+  "video.onDeviceTitle": "ডিভাইসে স্থাপনা",
+  "video.onDeviceNote": "• <strong>এজ সক্ষমতা:</strong> Gemma 2B এবং Gemma 4B models মধ্যম-স্তরের mobile phones (4-6GB RAM) এবং Raspberry Pi-এর মতো low-end CPUs-এ চালানো যায়।<br/>• <strong>অফলাইন ব্যবহার:</strong> যখন internet থাকে না এবং server-এ পৌঁছানো যায় না, তখন এটি offline use সক্ষম করে।<br/>• <strong>আদর্শ উপযোগিতা:</strong> উচ্চ intelligence per parameter density তাদের Saksham-এর bilingual hybrid translation use case-এর জন্য rural India-এ আদর্শ করে তোলে।<br/>• <strong>স্থানীয় embeddings:</strong> google/embeddinggemma-300m বা all-MiniLM-L6-v2।",
+  "doubt.onDeviceTitle": "ডিভাইসে স্থাপনা",
+  "doubt.onDeviceNote": "• <strong>এজ সক্ষমতা:</strong> Gemma 2B এবং Gemma 4B models মধ্যম-স্তরের mobile phones (4-6GB RAM) এবং Raspberry Pi-এর মতো low-end CPUs-এ চালানো যায়।<br/>• <strong>অফলাইন ব্যবহার:</strong> যখন internet থাকে না এবং server-এ পৌঁছানো যায় না, তখন এটি offline use সক্ষম করে।<br/>• <strong>আদর্শ উপযোগিতা:</strong> উচ্চ intelligence per parameter density তাদের Saksham-এর bilingual hybrid translation use case-এর জন্য rural India-এ আদর্শ করে তোলে।<br/>• <strong>স্থানীয় embeddings:</strong> google/embeddinggemma-300m বা all-MiniLM-L6-v2।",
+  "study.onDeviceTitle": "ডিভাইসে স্থাপনা",
+  "study.onDeviceNote": "• <strong>এজ সক্ষমতা:</strong> Gemma 2B এবং Gemma 4B models মধ্যম-স্তরের mobile phones (4-6GB RAM) এবং Raspberry Pi-এর মতো low-end CPUs-এ চালানো যায়।<br/>• <strong>অফলাইন ব্যবহার:</strong> যখন internet থাকে না এবং server-এ পৌঁছানো যায় না, তখন এটি offline use সক্ষম করে।<br/>• <strong>আদর্শ উপযোগিতা:</strong> উচ্চ intelligence per parameter density তাদের Saksham-এর bilingual hybrid translation use case-এর জন্য rural India-এ আদর্শ করে তোলে।<br/>• <strong>স্থানীয় embeddings:</strong> google/embeddinggemma-300m বা all-MiniLM-L6-v2।",
+
   "study.title": "PDF → হাইব্রিড HTML কনভার্টার",
   "study.pdf": "PDF",
   "study.dropPdf": "PDF ছাড়ুন বা ব্রাউজ করতে ক্লিক করুন",
@@ -571,6 +592,13 @@ const ta: Dict = {
   "study.fineTuning.technique": "நுட்பம்",
   "study.fineTuning.datasets": "தரவுத்தொகுப்புகள்",
   "study.fineTuning.cost": "செலவு (ஒரு முறை)",
+
+  "video.onDeviceTitle": "சாதனத்தில் நிறுவல்",
+  "video.onDeviceNote": "• <strong>Edge திறன்:</strong> Gemma 2B மற்றும் Gemma 4B models, 4-6GB RAM கொண்ட medium-end mobile phones மற்றும் Raspberry Pi போன்ற low-end CPUs-ல் இயக்க முடியும்.<br/>• <strong>Offline பயன்பாடு:</strong> Internet இல்லாதபோதும் server-ஐ அடைய முடியாதபோதும், இது offline use சாத்தியமாக்குகிறது.<br/>• <strong>ஏற்ற தேர்வு:</strong> அவற்றின் high intelligence per parameter density, rural India-வில் Saksham-இன் bilingual hybrid translation use case-க்கு ஏற்றதாக அமைகிறது.<br/>• <strong>Local embeddings:</strong> google/embeddinggemma-300m அல்லது all-MiniLM-L6-v2.",
+  "doubt.onDeviceTitle": "சாதனத்தில் நிறுவல்",
+  "doubt.onDeviceNote": "• <strong>Edge திறன்:</strong> Gemma 2B மற்றும் Gemma 4B models, 4-6GB RAM கொண்ட medium-end mobile phones மற்றும் Raspberry Pi போன்ற low-end CPUs-ல் இயக்க முடியும்.<br/>• <strong>Offline பயன்பாடு:</strong> Internet இல்லாதபோதும் server-ஐ அடைய முடியாதபோதும், இது offline use சாத்தியமாக்குகிறது.<br/>• <strong>ஏற்ற தேர்வு:</strong> அவற்றின் high intelligence per parameter density, rural India-வில் Saksham-இன் bilingual hybrid translation use case-க்கு ஏற்றதாக அமைகிறது.<br/>• <strong>Local embeddings:</strong> google/embeddinggemma-300m அல்லது all-MiniLM-L6-v2.",
+  "study.onDeviceTitle": "சாதனத்தில் நிறுவல்",
+  "study.onDeviceNote": "• <strong>Edge திறன்:</strong> Gemma 2B மற்றும் Gemma 4B models, 4-6GB RAM கொண்ட medium-end mobile phones மற்றும் Raspberry Pi போன்ற low-end CPUs-ல் இயக்க முடியும்.<br/>• <strong>Offline பயன்பாடு:</strong> Internet இல்லாதபோதும் server-ஐ அடைய முடியாதபோதும், இது offline use சாத்தியமாக்குகிறது.<br/>• <strong>ஏற்ற தேர்வு:</strong> அவற்றின் high intelligence per parameter density, rural India-வில் Saksham-இன் bilingual hybrid translation use case-க்கு ஏற்றதாக அமைகிறது.<br/>• <strong>Local embeddings:</strong> google/embeddinggemma-300m அல்லது all-MiniLM-L6-v2.",
 
   "study.title": "PDF → கலப்பின HTML மாற்றி",
   "study.pdf": "PDF",

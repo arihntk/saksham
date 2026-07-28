@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import shutil
+import subprocess
 import tempfile
 import time
 from pathlib import Path
@@ -11,6 +13,9 @@ from typing import Any
 from saksham.config import settings
 
 logger = logging.getLogger(__name__)
+
+# Azure Speech SDK supports these containers directly.
+_AZURE_SUPPORTED_SUFFIXES = {".wav", ".mp3", ".ogg", ".oga", ".flac"}
 
 
 def _speech_config() -> Any:
@@ -112,17 +117,62 @@ def transcribe_audio(
     }
 
 
+def _convert_to_wav(input_path: Path, output_path: Path) -> None:
+    """Convert an audio file to WAV with ffmpeg for Azure Speech SDK."""
+    cmd = [
+        "ffmpeg",
+        "-y",
+        "-i",
+        str(input_path),
+        "-ar",
+        "16000",
+        "-ac",
+        "1",
+        "-c:a",
+        "pcm_s16le",
+        str(output_path),
+    ]
+    logger.info("Converting audio to WAV for Azure: %s", " ".join(cmd))
+    subprocess.run(cmd, check=True, capture_output=True, text=True)
+
+
 def transcribe_audio_bytes(
     audio_bytes: bytes,
     suffix: str = ".webm",
     **kwargs: Any,
 ) -> dict[str, Any]:
-    """Transcribe audio from bytes."""
-    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
-        tmp.write(audio_bytes)
-        tmp_path = tmp.name
+    """Transcribe audio from bytes.
 
+    Browser audio is commonly WebM/Opus, which Azure Speech SDK does not
+    support directly. When the input format is not in Azure's supported set,
+    ffmpeg is used to convert it to a mono 16kHz WAV file before recognition.
+    """
+    tmp_path: Path | None = None
+    wav_path: Path | None = None
     try:
-        return transcribe_audio(tmp_path, **kwargs)
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+            tmp.write(audio_bytes)
+            tmp_path = Path(tmp.name)
+
+        if suffix.lower() in _AZURE_SUPPORTED_SUFFIXES:
+            return transcribe_audio(tmp_path, **kwargs)
+
+        if not shutil.which("ffmpeg"):
+            logger.warning("ffmpeg not found; falling back to original audio format")
+            return transcribe_audio(tmp_path, **kwargs)
+
+        wav_path = Path(tempfile.mktemp(suffix=".wav"))
+        try:
+            _convert_to_wav(tmp_path, wav_path)
+            return transcribe_audio(wav_path, **kwargs)
+        except subprocess.CalledProcessError as exc:
+            logger.warning(
+                "ffmpeg conversion failed, falling back to original audio format: %s",
+                exc.stderr,
+            )
+            return transcribe_audio(tmp_path, **kwargs)
     finally:
-        Path(tmp_path).unlink(missing_ok=True)
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+        if wav_path is not None:
+            wav_path.unlink(missing_ok=True)

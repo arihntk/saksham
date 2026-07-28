@@ -208,6 +208,9 @@ export default function StudyPanel() {
 
       <PipelineArchitecture title={t("study.pipelineArchitecture")} diagram={STUDY_DIAGRAM} specs={STUDY_SPECS} />
       <FineTuningNote title={t("study.fineTuning")} sections={STUDY_FT} t={t} />
+      <Card title={t("study.onDeviceTitle")}>
+        <div className={panels.snippet} dangerouslySetInnerHTML={{ __html: t("study.onDeviceNote") }} />
+      </Card>
     </>
   );
 }

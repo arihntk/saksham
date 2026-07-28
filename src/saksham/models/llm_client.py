@@ -280,6 +280,17 @@ class RotatingLLMClient:
         self._current_index: int = 0
         self._lock = asyncio.Lock()
 
+        provider_summary = ", ".join(
+            f"{p.name} ({getattr(p, 'default_model', getattr(p, 'model', ''))})"
+            for p in self.providers
+        )
+        logger.info(
+            "LLM client configured with %d provider(s): %s. Local LiteRT-LM enabled: %s",
+            len(self.providers),
+            provider_summary,
+            settings.use_local_litert,
+        )
+
     async def generate(
         self,
         messages: list[dict[str, str]],
