@@ -1,8 +1,8 @@
-# Saksham 🎓
+# Saksham
 
 **Enabling rural India's education stack with Gemma 4 voice-to-voice translation.**
 
-Saksham helps rural students understand English educational content by translating it into **Hindi, Telugu, Bengali, and Tamil** while keeping technical keywords in English — preserving meaning and building bilingual fluency.
+Saksham helps rural students understand English educational content by translating it into **Hindi, Telugu, Bengali, and Tamil** while keeping technical keywords in English, preserving meaning and building bilingual fluency.
 
 ---
 
@@ -61,15 +61,15 @@ We chose **Gemma 4** (Google's latest open-weight multimodal model family) as th
    Gemma 4 handles Hindi, Telugu, Bengali, and Tamil far better than earlier open models, producing natural-sounding regional explanations.
 
 2. **Multiple sizes for flexible deployment**
-   - **E2B (~2B)** — runs on laptop CPUs and budget Android phones
-   - **E4B (~4B)** — runs smoothly on-device with LiteRT-LM
-   - **31B** — powerful reasoning for cloud API use
+   - **E2B (~2B)**: runs on laptop CPUs and budget Android phones
+   - **E4B (~4B)**: runs smoothly on-device with LiteRT-LM
+   - **31B**: powerful reasoning for cloud API use
 
 3. **Easy to fine-tune**  
    LoRA/QLoRA adapters train on consumer 24GB VRAM. Adapter files are only ~50–200MB, so a school can keep a lightweight, domain-specific model without retraining the full weights.
 
 4. **Open weights + permissive license**  
-   Gemma 4 can be downloaded, fine-tuned, and deployed locally — critical for regions with unreliable internet or strict data-privacy requirements.
+   Gemma 4 can be downloaded, fine-tuned, and deployed locally, critical for regions with unreliable internet or strict data-privacy requirements.
 
 5. **Excellent instruction following**  
    Gemma 4 follows the "hybrid translation" system prompt reliably, preserving English technical terms while explaining them in the regional language.
@@ -82,7 +82,7 @@ Saksham is built for rural India, where internet connectivity is often unreliabl
 
 ### Why On-Device Inference Matters
 
-- **No internet required**: Once the model is downloaded, every core feature — doubt solving, PDF study-material translation, and even segment-by-segment video translation — can work without any network connection.
+- **No internet required**: Once the model is downloaded, every core feature, doubt solving, PDF study-material translation, and even segment-by-segment video translation, can work without any network connection.
 - **Low-cost hardware**: A 4–6 GB Android phone or an entry-level Raspberry Pi 4/5 is enough to run the E2B model comfortably, and the E4B model fits on phones with 6–8 GB RAM.
 - **Data privacy**: Student questions and uploaded PDFs never leave the device, which is critical for schools with strict data policies or sensitive exam material.
 - **Consistent access**: Offline inference removes dependency on cloud API uptime, quota limits, and regional blocking issues.
@@ -98,7 +98,7 @@ Saksham is built for rural India, where internet connectivity is often unreliabl
 
 ### Why Gemma 2B/4B Is Ideal for Saksham
 
-Gemma 4's **high intelligence per parameter** makes the small variants surprisingly capable for bilingual hybrid translation. In rural India, where devices are constrained and every megabyte of RAM and every watt of battery matters, this density is essential. The E2B and E4B models reliably preserve English technical terms — like `self attention` (attention अपना आप), `photosynthesis` (prakaash-saṃsleṣaṇ), and `Pythagoras theorem` (Pythagoras theorem) — while adding simple regional-language explanations. That combination of high intelligence per parameter and low resource footprint is what makes offline, bilingual education at the edge practical.
+Gemma 4's **high intelligence per parameter** makes the small variants surprisingly capable for bilingual hybrid translation. In rural India, where devices are constrained and every megabyte of RAM and every watt of battery matters, this density is essential. The E2B and E4B models reliably preserve English technical terms, like `self attention` (attention अपना आप), `photosynthesis` (prakaash-saṃsleṣaṇ), and `Pythagoras theorem` (Pythagoras theorem), while adding simple regional-language explanations. That combination of high intelligence per parameter and low resource footprint is what makes offline, bilingual education at the edge practical.
 
 ### Deployment via LiteRT-LM
 
@@ -188,13 +188,13 @@ flowchart LR
 
 **How it works**
 
-1. **Source** — Accepts either a YouTube URL or an uploaded video file.
-2. **Audio extraction** — ffmpeg extracts a mono MP3 audio track.
-3. **Speech recognition** — Azure Speech-to-Text returns timestamped transcript segments.
-4. **Translation** — Each segment is translated independently by Gemma 4 using the hybrid style, so the dubbed speech can follow the original timeline.
-5. **TTS** — edge-tts generates regional-language speech clips with Microsoft neural voices.
-6. **Timeline fitting** — Long translations are sped up (tempo 0.85×–1.35×) so each clip fits its original time slot.
-7. **Final merge** — ffmpeg mixes all clips onto a silent track and overlays them on the original video.
+1. **Source**: Accepts either a YouTube URL or an uploaded video file.
+2. **Audio extraction**: ffmpeg extracts a mono MP3 audio track.
+3. **Speech recognition**: Azure Speech-to-Text returns timestamped transcript segments.
+4. **Translation**: Each segment is translated independently by Gemma 4 using the hybrid style, so the dubbed speech can follow the original timeline.
+5. **TTS**: edge-tts generates regional-language speech clips with Microsoft neural voices.
+6. **Timeline fitting**: Long translations are sped up (tempo 0.85×–1.35×) so each clip fits its original time slot.
+7. **Final merge**: ffmpeg mixes all clips onto a silent track and overlays them on the original video.
 
 > **Deployment note:** Video dubbing is disabled on Render/Railway free tier because it requires more than 0.1 vCPU. The code remains in the repository and can be enabled on larger hosts by setting `DISABLE_VIDEO_PROCESSING=false`.
 
@@ -225,11 +225,11 @@ flowchart TD
 
 **How it works**
 
-1. **Input** — Accepts text or voice. Voice is transcribed with Azure Speech-to-Text.
-2. **Retrieval** — The question is embedded with Azure OpenAI embeddings and also run through BM25 lexical search.
-3. **Fusion** — Dense and sparse results are combined with Reciprocal Rank Fusion (RRF), plus an evidence boost for chunks containing exact query terms.
-4. **Generation** — Gemma 4 receives the retrieved context and the question, then answers in the regional language while citing sources like `[Source 1]`.
-5. **Agentic mode** — Optionally, the LLM can call `hybrid_search` again with a refined query before producing the final answer.
+1. **Input**: Accepts text or voice. Voice is transcribed with Azure Speech-to-Text.
+2. **Retrieval**: The question is embedded with Azure OpenAI embeddings and also run through BM25 lexical search.
+3. **Fusion**: Dense and sparse results are combined with Reciprocal Rank Fusion (RRF), plus an evidence boost for chunks containing exact query terms.
+4. **Generation**: Gemma 4 receives the retrieved context and the question, then answers in the regional language while citing sources like `[Source 1]`.
+5. **Agentic mode**: Optionally, the LLM can call `hybrid_search` again with a refined query before producing the final answer.
 
 ---
 
@@ -331,29 +331,29 @@ Here is a practical roadmap to improve quality without requiring massive resourc
 
 | Technique | Effort | Impact |
 |---|---|---|
-| **Prompt engineering** | Hours | Medium — refine the system prompt, add few-shot examples, enforce citation format |
-| **Better retrieval** | Days | Medium — chunk smaller, add metadata (chapter, page), re-rank with cross-encoder |
-| **Hybrid answer post-processing** | Days | Medium — detect and fix hallucinated formulas, re-ask LLM if citation is missing |
-| **Voice-specific prompts** | Hours | Low-Medium — shorter sentences, simpler words for TTS |
-| **PDF layout analysis** | Days | Medium — use PyMuPDF layout flags to preserve headings, lists, and tables |
+| **Prompt engineering** | Hours | Medium, refine the system prompt, add few-shot examples, enforce citation format |
+| **Better retrieval** | Days | Medium, chunk smaller, add metadata (chapter, page), re-rank with cross-encoder |
+| **Hybrid answer post-processing** | Days | Medium, detect and fix hallucinated formulas, re-ask LLM if citation is missing |
+| **Voice-specific prompts** | Hours | Low-Medium, shorter sentences, simpler words for TTS |
+| **PDF layout analysis** | Days | Medium, use PyMuPDF layout flags to preserve headings, lists, and tables |
 
 ### Medium-term improvements (lightweight adaptation)
 
 | Technique | Effort | Cost | Impact |
 |---|---|---|---|
-| **Few-shot examples in prompt** | Collect 20–50 examples | Free | Medium — stabilizes output format and domain style |
-| **LoRA adapter on E4B (4B)** | 1–2 hours on RTX 4090 | ₹1,200–3,500 | High for on-device use — adapts terminology, tone, and citation style |
-| **Embedding model fine-tuning** | 1–2 hours on GPU | ₹1,000–2,500 | High for retrieval — teaches the model what paragraphs answer typical student questions |
-| **Domain glossary injection** | Build a JSON glossary | Free | Medium — force the model to use board-approved translations for key terms |
+| **Few-shot examples in prompt** | Collect 20–50 examples | Free | Medium, stabilizes output format and domain style |
+| **LoRA adapter on E4B (4B)** | 1–2 hours on RTX 4090 | ₹1,200–3,500 | High for on-device use, adapts terminology, tone, and citation style |
+| **Embedding model fine-tuning** | 1–2 hours on GPU | ₹1,000–2,500 | High for retrieval, teaches the model what paragraphs answer typical student questions |
+| **Domain glossary injection** | Build a JSON glossary | Free | Medium, force the model to use board-approved translations for key terms |
 
 ### Long-term improvements (full fine-tuning)
 
 | Technique | Effort | Cost | Impact |
 |---|---|---|---|
-| **LoRA on Gemma 4 31B** | 2–4 hours on A100 | ₹4,000–10,000 | Very high for cloud quality — best reasoning and citation behavior |
-| **Curated subject datasets** | Weeks of expert work | Free if volunteer | Very high — the single biggest quality lever |
-| **Multi-task adapter** | Combine video + doubt + study tasks | ₹2,000–6,000 | High — one adapter handles all three features consistently |
-| **Evaluation benchmark** | Build test set + automatic scoring | Days | Critical — prevents regressions when changing models or prompts |
+| **LoRA on Gemma 4 31B** | 2–4 hours on A100 | ₹4,000–10,000 | Very high for cloud quality, best reasoning and citation behavior |
+| **Curated subject datasets** | Weeks of expert work | Free if volunteer | Very high, the single biggest quality lever |
+| **Multi-task adapter** | Combine video + doubt + study tasks | ₹2,000–6,000 | High, one adapter handles all three features consistently |
+| **Evaluation benchmark** | Build test set + automatic scoring | Days | Critical, prevents regressions when changing models or prompts |
 
 ### Recommended first step
 
@@ -458,8 +458,8 @@ This is the recommended low-cost deployment. The backend uses Azure-managed ASR 
 
 #### 1. Create Azure resources
 
-- **Azure Speech** — region `southeastasia` (or any supported region), Free F0 tier
-- **Azure OpenAI** — deploy `text-embedding-3-small`
+- **Azure Speech**: region `southeastasia` (or any supported region), Free F0 tier
+- **Azure OpenAI**: deploy `text-embedding-3-small`
 
 #### 2. Set environment variables on Render
 
